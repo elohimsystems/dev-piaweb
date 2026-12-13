@@ -375,6 +375,7 @@
    </style>
 {% endblock %}    
 {% block poweredby %}
+<div id="application-poweredby" style="display: none;">
 {% for publicidad in entity.idevento.publicidad %}
     {% if publicidad.idubicacion == 3 and publicidad.estatus==1 %}
         <div style="text-align: center;">
@@ -383,9 +384,26 @@
     {% endif %}
 {% endfor %}
 {{ include('FraterSoftPiaWebBundle:Default:_poweredby.html.twig') }}
+</div>
 {% endblock %}
 {% set index_pago = form.pagos|length %}
 {% block body -%}   
+    <div class="pia-wrapper">
+        <div id="application-header">
+            {{ include("FraterSoftPiaWebBundle:Default:_header.html.twig") }}
+        </div>
+        <script>
+            if (window.self !== window.top) {
+                document.getElementById('application-header').style.display = 'none';
+                var applicationPoweredBy = document.getElementById('application-poweredby');
+                if (applicationPoweredBy) {
+                    applicationPoweredBy.style.display = 'block';
+                }
+            }
+        </script>
+        <div id="title-evento" style="text-align: center;">
+            <h1>{{ entity.idevento.nombre }}</h1>
+        </div>
     <div class="contenido">    
         <div id="titulogrupos">    
             <div>Inscripciones Grupales</div>
@@ -447,6 +465,7 @@
         </div>  
         {{twiglib.mensajetdc()}}
     </div>    
+    </div>
 {% endblock %}
 {% block javascripts %}
     {{ include("FraterSoftPiaWebBundle:Default:FS-JS-Library.html.twig",{'idevento':entity.idevento.id}) }}            
