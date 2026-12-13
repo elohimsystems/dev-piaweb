@@ -38,6 +38,7 @@ security:
         - { path: ^/resetting, role: IS_AUTHENTICATED_ANONYMOUSLY }
         - { path: ^/cuenta-movil, role: IS_AUTHENTICATED_ANONYMOUSLY }
         - { path: ^/contacto$, role: IS_AUTHENTICATED_ANONYMOUSLY }
+        - { path: ^/nosotros$, role: IS_AUTHENTICATED_ANONYMOUSLY }
         - { path: ^/evento/\d+/detalle, role: IS_AUTHENTICATED_ANONYMOUSLY }
         - { path: ^/competidor/findform, role: IS_AUTHENTICATED_ANONYMOUSLY }
         - { path: ^/inscrito/new, role: IS_AUTHENTICATED_ANONYMOUSLY }

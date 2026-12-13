@@ -1,0 +1,193 @@
+{% extends '::base.html.twig' %}
+
+{% block body %}
+<div class="pia-wrapper">
+    {{ include('FraterSoftPiaWebBundle:Default:_header.html.twig') }}
+
+    <div style="width: 100%; box-sizing: border-box; padding: 0 40px 40px;">
+
+        <div style="text-align: center; margin-bottom: 50px;">
+            <h1 style="color: #2c3e50; margin-bottom: 10px;">¿Qué es SistemaPIA?</h1>
+            <p style="font-size: 16px; color: #555; max-width: 720px; margin: 0 auto; line-height: 1.6;">
+                SistemaPIA es una plataforma integral para la gestión de inscripciones en eventos deportivos:
+                campeonatos, clubes, competidores, categorías, precios y pagos, todo en un solo lugar.
+                Acompañamos a organizadores de eventos deportivos desde la planificación hasta la ejecución,
+                simplificando cada paso del proceso de inscripción.
+            </p>
+        </div>
+
+        <div style="width: 100vw; position: relative; left: 50%; transform: translateX(-50%); box-sizing: border-box; background-image: linear-gradient(rgba(20, 30, 45, 0.78), rgba(20, 30, 45, 0.78)), url('{{ asset('bundles/fratersoftpiaweb/images/bg-nuestros-productos.jpg') }}'); background-size: cover; background-position: center; background-repeat: no-repeat; padding: 45px 40px; margin-bottom: 50px;">
+            <h2 style="color: #fff; text-align: center; margin: 0 0 25px;">Nuestros Productos</h2>
+            <div style="display: flex; flex-wrap: nowrap; gap: 25px; justify-content: center; overflow-x: auto;">
+                <div style="width: 280px; flex-shrink: 0; padding: 25px; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); background: #fff; text-align: center;">
+                    <img src="{{ asset('bundles/fratersoftpiaweb/images/sistemapia-web.png') }}" alt="PIA Web" style="max-width: 100%; max-height: 80px; object-fit: contain; margin-bottom: 20px;">
+                    <p style="color: #555; font-size: 14px; line-height: 1.5;">
+                        La plataforma de administración e inscripción en línea: creación de eventos, categorías,
+                        precios, control de pagos y reportes, accesible desde cualquier navegador.
+                    </p>
+                </div>
+                <div style="width: 280px; flex-shrink: 0; padding: 25px; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); background: #fff; text-align: center;">
+                    <img src="{{ asset('bundles/fratersoftpiaweb/images/sistemapia-movil.png') }}" alt="PIA Móvil" style="max-width: 100%; max-height: 80px; object-fit: contain; margin-bottom: 15px;">
+                    <div>
+                        <span style="display: inline-block; padding: 2px 10px; background: #fcf8e3; color: #8a6d3b; border: 1px solid #faebcc; border-radius: 10px; font-size: 11px; font-weight: bold; margin-bottom: 10px;">Próximamente</span>
+                    </div>
+                    <p style="color: #555; font-size: 14px; line-height: 1.5;">
+                        Nuestra nueva aplicación móvil, que se sumará muy pronto a los canales de inscripción
+                        para que competidores y clubes se inscriban y hagan seguimiento a sus pagos desde su teléfono.
+                    </p>
+                </div>
+                <div style="width: 280px; flex-shrink: 0; padding: 25px; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); background: #fff; text-align: center;">
+                    <img src="{{ asset('bundles/fratersoftpiaweb/images/sistemapia-kiosko.png') }}" alt="PIA Kiosko" style="max-width: 100%; max-height: 80px; object-fit: contain; margin-bottom: 20px;">
+                    <p style="color: #555; font-size: 14px; line-height: 1.5;">
+                        Estaciones de autoservicio para el día del evento: acreditación, numeración y
+                        verificación de inscritos de forma rápida y sin filas.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <h2 style="color: #2c3e50; text-align: center; margin-bottom: 25px;">Funcionalidades de la plataforma</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; margin-bottom: 50px;">
+            {% set funcionalidades = [
+                'Configuración del evento: campos del formulario, formas de pago y categorías',
+                'Monedas y formas de pago configurables para el registro de los pagos',
+                'Publicación del formulario en sistemapia.com.ve o integrado al sitio web del organizador',
+                'Backoffice para conciliación, edición, anulación y descarga de la información de participantes',
+                'Sin ataduras con cronometraje: descarga del listado de inscritos en todo momento',
+                'Notificaciones automáticas a los participantes en cada etapa de la inscripción',
+                'Soporte 24/7 ante cualquier eventualidad',
+                'Promoción de eventos en nuestras redes sociales @sistemapia',
+                'Base de atletas con búsqueda por cédula y validación de inscripciones duplicadas',
+                'Inscripción individual o grupal',
+                'Numeración automática de dorsales',
+                'Estadísticas del evento',
+            ] %}
+            {% for funcionalidad in funcionalidades %}
+            <div style="width: 290px; display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border: 1px solid #eee; border-radius: 6px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.05);">
+                <span style="color: #5cb85c; font-weight: bold; font-size: 16px; line-height: 1.4;">&#10003;</span>
+                <span style="color: #333; font-size: 14px; line-height: 1.4;">{{ funcionalidad }}</span>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div style="background: #2c3e50; border-radius: 8px; padding: 40px 20px; margin-bottom: 50px;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 25px;">
+                <div style="width: 200px; background: #f2701c; border-radius: 16px; padding: 30px 20px; text-align: center;">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" style="margin-bottom: 14px;">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M12 7v5l3.5 2"/>
+                    </svg>
+                    <div style="color: #fff; font-size: 15px; margin-bottom: 10px;">Años de experiencia</div>
+                    <div style="font-size: 38px; font-weight: bold; color: #fff;">13</div>
+                </div>
+                <div style="width: 200px; background: #f2701c; border-radius: 16px; padding: 30px 20px; text-align: center;">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" style="margin-bottom: 14px;">
+                        <rect x="3.5" y="5" width="17" height="16" rx="2"/>
+                        <path d="M3.5 9.5h17M8 3v4M16 3v4"/>
+                        <path d="M8.5 14l2 2 4-4"/>
+                    </svg>
+                    <div style="color: #fff; font-size: 15px; margin-bottom: 10px;">Eventos</div>
+                    <div style="font-size: 38px; font-weight: bold; color: #fff;">676</div>
+                </div>
+                <div style="width: 200px; background: #f2701c; border-radius: 16px; padding: 30px 20px; text-align: center;">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" style="margin-bottom: 14px;">
+                        <circle cx="9" cy="8" r="3"/>
+                        <path d="M3.5 20c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6"/>
+                        <circle cx="17.5" cy="9" r="2.3"/>
+                        <path d="M15.8 14.2c2.3.3 4.2 2.5 4.2 5.8"/>
+                    </svg>
+                    <div style="color: #fff; font-size: 15px; margin-bottom: 10px;">Inscritos</div>
+                    <div style="font-size: 38px; font-weight: bold; color: #fff;">300.000</div>
+                </div>
+            </div>
+        </div>
+
+        <h2 style="color: #2c3e50; text-align: center; margin-bottom: 25px;">Nuestros clientes</h2>
+        {% set logosclientes = [
+            {archivo: 'kioto.png', nombre: 'Kioto'},
+            {archivo: 'halcones.jpg', nombre: 'Halcones'},
+            {archivo: 'edelca.jpg', nombre: 'Edelca'},
+            {archivo: 'ultrabikex.jpg', nombre: 'UltrabikeX'},
+            {archivo: 'genesis.jpg', nombre: 'Genesis'},
+            {archivo: 'srbike.jpg', nombre: 'SR Bike'},
+            {archivo: 'llr.jpeg', nombre: 'LLR'},
+            {archivo: 'guayamure.png', nombre: 'Guayamure'},
+            {archivo: 'commandbike.jpeg', nombre: 'Command Bike'},
+            {archivo: 'thunder.jpg', nombre: 'Thunder'},
+            {archivo: 'monsterbike.jpeg', nombre: 'Monster Bike'},
+            {archivo: 'teamupata.jpg', nombre: 'Team Upata'},
+            {archivo: 'carabobo-runners.png', nombre: 'Carabobo Runners'},
+            {archivo: 'fecid-gran-sabana-engel-bike.jpg', nombre: 'Fecid Gran Sabana Engel Bike'},
+            {archivo: 'fundacion-lala.png', nombre: 'Fundación LALA'},
+            {archivo: 'cachamay.jpg', nombre: 'Cachamay'},
+            {archivo: 'nutrihouse.png', nombre: 'Nutrihouse'},
+            {archivo: 'puroeventos.jpg', nombre: 'Puro Eventos'},
+            {archivo: 'circuito-100.png', nombre: 'Circuito 100'},
+        ] %}
+        <style>
+            .pia-clientes-carousel {
+                overflow: hidden;
+                position: relative;
+                margin-bottom: 20px;
+                -webkit-mask-image: linear-gradient(to right, transparent 0, #000 60px, #000 calc(100% - 60px), transparent 100%);
+                mask-image: linear-gradient(to right, transparent 0, #000 60px, #000 calc(100% - 60px), transparent 100%);
+            }
+            .pia-clientes-track {
+                display: flex;
+                width: max-content;
+                animation: pia-clientes-scroll 40s linear infinite;
+            }
+            .pia-clientes-carousel:hover .pia-clientes-track {
+                animation-play-state: paused;
+            }
+            .pia-clientes-item {
+                flex: 0 0 auto;
+                width: 170px;
+                height: 110px;
+                margin: 0 12px;
+                padding: 15px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border: 1px solid #eee;
+                border-radius: 8px;
+                background: #fff;
+                box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+                box-sizing: border-box;
+            }
+            .pia-clientes-item img {
+                max-width: 100%;
+                max-height: 100%;
+                object-fit: contain;
+            }
+            @keyframes pia-clientes-scroll {
+                from { transform: translateX(0); }
+                to { transform: translateX(-50%); }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .pia-clientes-track {
+                    animation: none;
+                }
+                .pia-clientes-carousel {
+                    overflow-x: auto;
+                }
+            }
+        </style>
+        <div class="pia-clientes-carousel">
+            <div class="pia-clientes-track">
+                {% for logo in logosclientes %}
+                <div class="pia-clientes-item">
+                    <img src="{{ asset('bundles/fratersoftpiaweb/images/clientes/' ~ logo.archivo) }}" alt="{{ logo.nombre }}" title="{{ logo.nombre }}">
+                </div>
+                {% endfor %}
+                {% for logo in logosclientes %}
+                <div class="pia-clientes-item" aria-hidden="true">
+                    <img src="{{ asset('bundles/fratersoftpiaweb/images/clientes/' ~ logo.archivo) }}" alt="" title="{{ logo.nombre }}">
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock body %}

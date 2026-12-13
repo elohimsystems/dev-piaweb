@@ -5,6 +5,7 @@
     <div>
         {% if app.user %}
             <a href="{{ path('frater_soft_pia_web_eventos') }}" style="text-decoration: none; color: #fff; font-weight: bold; margin-right: 20px;">Eventos</a>
+            <a href="{{ path('frater_soft_pia_web_nosotros') }}" style="text-decoration: none; color: #fff; font-weight: bold; margin-right: 20px;">Nosotros</a>
             {% if is_granted('ROLE_SUPER_ADMIN') %}
             <div style="display: inline-block; position: relative; margin-right: 20px;">
                 <span style="cursor: pointer; color: #fff; font-weight: bold;">Maestros &#9662;</span>
@@ -36,6 +37,7 @@
                     <a href="{{ path('fos_user_registration_register') }}" style="display: block; padding: 8px 16px; text-decoration: none; color: #333;">Crear</a>
                 </div>
             </div>
+            <a href="{{ path('frater_soft_pia_web_nosotros') }}" style="text-decoration: none; color: #fff; font-weight: bold; margin-right: 20px;">Nosotros</a>
             <a href="{{ path('frater_soft_pia_web_contacto') }}" style="text-decoration: none; color: #fff; font-weight: bold;">Contactenos</a>
         {% endif %}
     </div>
