@@ -157,10 +157,24 @@
             <div class="evento-card" style="flex: 1 1 30%; max-width: calc(33.333% - 14px); border: 1px solid #ddd; border-radius: 8px; padding: 20px; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.06); box-sizing: border-box;">
                 <div style="display: flex; justify-content: space-between; align-items: center; font-weight: bold; color: #337ab7; font-size: 18px; margin-bottom: 15px; border-bottom: 2px solid #337ab7; padding-bottom: 8px;">
                     <span>{{ card.monedaNombre }} ({{ card.monedaCodigo }})</span>
-                    {% if card.prices is not empty %}
-                    <span>{{ card.monedaCodigo }} {{ card.prices[0].precio|number_format(2) }}</span>
-                    {% endif %}
                 </div>
+
+                {% if card.prices is not empty %}
+                <div style="margin-bottom: 10px;">
+                    <div style="font-size: 13px; font-weight: bold; color: #555; margin-bottom: 6px; text-transform: uppercase;">Precios del Evento</div>
+                    {% for pr in card.prices %}
+                    <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #333; padding: 2px 0;">
+                        <span>{{ pr.texto ?: 'Precio' }}</span>
+                        <span style="font-weight: bold; white-space: nowrap;">{{ card.monedaCodigo }} {{ pr.precio|number_format(2) }}</span>
+                    </div>
+                    {% if pr.imagen %}
+                    <div style="margin: 4px 0 8px;">
+                        <img src="{{ asset('bundles/fratersoftpiaweb/fine-uploader/files/') ~ pr.imagen }}" style="max-width: 120px; max-height: 120px; object-fit: contain; cursor: zoom-in;" alt="{{ pr.texto ?: 'Precio' }}" role="button" tabindex="0" onclick="mostrarImagenPrecio(this.src, this.alt)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); mostrarImagenPrecio(this.src, this.alt); }">
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% endif %}
 
                 {% if card.competencias is not empty %}
                 <div style="margin-bottom: 10px;">
@@ -180,6 +194,32 @@
                             <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #333;">
                                 <span>{{ comp.nombre }}</span>
                                 <span style="font-weight: bold; white-space: nowrap;">{{ card.monedaCodigo }} {{ comp.precios[0].precio|number_format(2) }}</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if card.categorias is not empty %}
+                <div style="margin-bottom: 10px;">
+                    <div style="font-size: 13px; font-weight: bold; color: #555; margin-bottom: 6px; text-transform: uppercase;">Precio por Categorias</div>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        {% for categoria in card.categorias %}
+                        <div style="border: 1px solid #eee; border-radius: 6px; padding: 8px 10px; background: #fafafa;">
+                            {% if categoria.precios|length > 1 %}
+                            <div style="font-weight: bold; color: #337ab7; font-size: 13px; margin-bottom: 4px;">{{ categoria.nombre }}</div>
+                            {% for pr in categoria.precios %}
+                            <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #333; padding: 2px 0;">
+                                <span>{{ pr.texto ?: 'Precio' }}</span>
+                                <span style="font-weight: bold; white-space: nowrap;">{{ card.monedaCodigo }} {{ pr.precio|number_format(2) }}</span>
+                            </div>
+                            {% endfor %}
+                            {% else %}
+                            <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #333;">
+                                <span>{{ categoria.nombre }}</span>
+                                <span style="font-weight: bold; white-space: nowrap;">{{ card.monedaCodigo }} {{ categoria.precios[0].precio|number_format(2) }}</span>
                             </div>
                             {% endif %}
                         </div>
@@ -220,7 +260,11 @@
 
     <div style="margin-top: 30px;">
         <h2 style="color: #337ab7; border-bottom: 2px solid #337ab7; padding-bottom: 5px;">Inscripcion</h2>
-        <iframe src="{{ path('competidor_find', { 'idevento': evento.id }) }}" style="width: 100%; min-height: 800px; border: none; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);"></iframe>
+        <div style="margin-top: 20px; text-align: center;">
+            <a href="{{ path('competidor_find', { 'idevento': evento.id }) }}" style="display: inline-block; padding: 12px 28px; background: #337ab7; color: #fff; border-radius: 4px; text-decoration: none; font-size: 16px; font-weight: bold;">
+                Continuar Para Inscribirme
+            </a>
+        </div>
     </div>
 
     {% if publicidad is not empty %}
@@ -248,11 +292,35 @@
     <div id="dialog-qr" title="Código QR" style="display:none; text-align:center;">
         <img id="dialog-qr-img" src="" alt="Código QR" style="max-width:300px; max-height:300px;">
     </div>
+    <div id="dialog-imagen-precio" title="Imagen del precio" style="display:none; text-align:center; overflow:auto;">
+        <img id="dialog-imagen-precio-img" src="" alt="Imagen del precio" style="display:block; max-width:none; max-height:none;">
+    </div>
 </div>
 <script>
     function mostrarQR(src) {
         $('#dialog-qr-img').attr('src', src);
         $('#dialog-qr').dialog({modal: true, width: 'auto'});
+    }
+
+    function mostrarImagenPrecio(src, titulo) {
+        var $dialog = $('#dialog-imagen-precio').dialog({
+            autoOpen: false,
+            modal: true,
+            width: 'auto',
+            height: 'auto',
+            maxWidth: $(window).width() - 40,
+            maxHeight: $(window).height() - 40
+        });
+        var $imagen = $('#dialog-imagen-precio-img');
+        $dialog.dialog('close');
+        $imagen.off('load.precio').one('load.precio', function () {
+            $dialog.dialog('option', 'title', titulo || 'Imagen del precio');
+            $dialog.dialog('open');
+        });
+        $imagen.attr('src', src);
+        if ($imagen[0].complete && $imagen[0].naturalWidth) {
+            $imagen.triggerHandler('load.precio');
+        }
     }
 </script>
 {% endblock body %}

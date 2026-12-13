@@ -411,7 +411,16 @@
          */
         if(customcolums)
             for(i=0;i<customcolums.length;i++) {
-                configcols.splice(customcolums[i].posicion,0,customcolums[i].config);
+                if(customcolums[i].reemplaza) {
+                    for(var columna=0;columna<configcols.length;columna++) {
+                        if(configcols[columna].data===customcolums[i].config.data) {
+                            configcols[columna]=$.extend({},configcols[columna],customcolums[i].config);
+                            break;
+                        }
+                    }
+                } else {
+                    configcols.splice(customcolums[i].posicion,0,customcolums[i].config);
+                }
             }
         //console.log(actions);
         table = $('#'+entidad).DataTable({

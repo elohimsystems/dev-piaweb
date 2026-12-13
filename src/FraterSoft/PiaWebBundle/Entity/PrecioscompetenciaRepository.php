@@ -23,8 +23,9 @@ class PrecioscompetenciaRepository extends EntityRepository {
         $filtromoneda=  is_null($idmoneda)?"":" and p.idmoneda=" . $idmoneda;
         $precios = $this->getEntityManager()
             ->createQuery(
-                    "select p.cantidad, p.precio, p.hasta, p.imagen, p.texto, p.moneda "
+                    "select p.cantidad, p.precio, p.hasta, p.imagen, p.texto, COALESCE(m.codigolocal, p.moneda) as moneda "
                     . "from FraterSoftPiaWebBundle:Precioscompetencia p join p.idcompetencia c "
+                    . "left join p.idmoneda m "
                     . "where p.idcompetencia=c.id and p.idcompetencia = " . $idcompetencia . $filtromoneda
                     . " order by p.precio"
             )
@@ -79,7 +80,7 @@ class PrecioscompetenciaRepository extends EntityRepository {
     {
         $query = $this->getEntityManager()
             ->createQuery(
-                'SELECT pc.id,c.id as idcompetencia,pc.precio,pc.cantidad,pc.hasta,pc.prioridad,pc.texto,pc.imagen,m.id as idmoneda,m.codigolocal as moneda '
+                'SELECT pc.id,c.id as idcompetencia,pc.precio,pc.cantidad,pc.hasta,pc.prioridad,pc.texto,pc.imagen,m.id as idmoneda,m.codigolocal as moneda,m.nombre as monedaNombre '
                     . 'FROM FraterSoftPiaWebBundle:Precioscompetencia pc '
                     . 'JOIN pc.idcompetencia c '
                     . 'LEFT JOIN pc.idmoneda m '

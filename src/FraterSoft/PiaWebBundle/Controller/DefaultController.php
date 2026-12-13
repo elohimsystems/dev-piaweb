@@ -36,6 +36,11 @@ class DefaultController extends commonPIAClass
         return $this->render('FraterSoftPiaWebBundle:Default:landing.html.twig', array('eventos' => $eventos));
     }
 
+    public function nosotrosAction()
+    {
+        return $this->render('FraterSoftPiaWebBundle:Default:nosotros.html.twig');
+    }
+
     public function sitemapAction()
     {
         $em = $this->getDoctrine()->getManager();
@@ -369,6 +374,7 @@ class DefaultController extends commonPIAClass
                     'prices' => array(),
                     'formaspagos' => array(),
                     'competencias' => array(),
+                    'categorias' => array(),
                 );
             }
             $idx = $cardsIdx[$cod];
@@ -377,6 +383,7 @@ class DefaultController extends commonPIAClass
                 'texto' => $pe->getTexto(),
                 'precio' => $pe->getPrecio(),
                 'hasta' => $pe->getHasta(),
+                'imagen' => $pe->getImagen(),
             );
         }
 
@@ -387,14 +394,26 @@ class DefaultController extends commonPIAClass
                 $cardsIdx[$cod] = count($cards);
                 $cards[] = array(
                     'monedaCodigo' => $cod,
-                    'monedaNombre' => $cod,
+                    'monedaNombre' => isset($pc['monedaNombre']) ? $pc['monedaNombre'] : $cod,
                     'prices' => array(),
                     'formaspagos' => array(),
                     'competencias' => array(),
+                    'categorias' => array(),
                 );
             }
-            // Solo se usa para detectar la moneda; el precio de categoria no se
-            // muestra en el encabezado de la tarjeta (ese es solo el de evento).
+            $idx = $cardsIdx[$cod];
+            $idcategoria = $pc['idcategoria'];
+            if (!isset($cards[$idx]['categorias'][$idcategoria])) {
+                $cards[$idx]['categorias'][$idcategoria] = array(
+                    'nombre' => isset($pc['nombre']) ? $pc['nombre'] : '',
+                    'precios' => array(),
+                );
+            }
+            $cards[$idx]['categorias'][$idcategoria]['precios'][] = array(
+                'texto' => $pc['texto'],
+                'precio' => $pc['precio'],
+                'imagen' => isset($pc['imagen']) ? $pc['imagen'] : null,
+            );
         }
 
         foreach ($preciosCompetencia as $pc) {
@@ -404,10 +423,11 @@ class DefaultController extends commonPIAClass
                 $cardsIdx[$cod] = count($cards);
                 $cards[] = array(
                     'monedaCodigo' => $cod,
-                    'monedaNombre' => $cod,
+                    'monedaNombre' => isset($pc['monedaNombre']) ? $pc['monedaNombre'] : $cod,
                     'prices' => array(),
                     'formaspagos' => array(),
                     'competencias' => array(),
+                    'categorias' => array(),
                 );
             }
             $idx = $cardsIdx[$cod];
@@ -421,6 +441,7 @@ class DefaultController extends commonPIAClass
             $cards[$idx]['competencias'][$idcompetencia]['precios'][] = array(
                 'texto' => $pc['texto'],
                 'precio' => $pc['precio'],
+                'imagen' => isset($pc['imagen']) ? $pc['imagen'] : null,
             );
         }
 
@@ -444,6 +465,7 @@ class DefaultController extends commonPIAClass
                             'prices' => array(),
                             'formaspagos' => array(),
                             'competencias' => array(),
+                            'categorias' => array(),
                         );
                     }
                     $idx = $cardsIdx[$cod];

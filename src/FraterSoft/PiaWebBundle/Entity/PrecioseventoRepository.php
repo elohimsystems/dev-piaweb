@@ -57,8 +57,9 @@ class PrecioseventoRepository extends EntityRepository {
         $filtromoneda=  is_null($idmoneda)?"":" and p.idmoneda=" . $idmoneda;
         $precios = $this->getEntityManager()
             ->createQuery(
-                    "select p.cantidad, p.precio, p.hasta, p.imagen, p.texto, p.moneda "
+                    "select p.cantidad, p.precio, p.hasta, p.imagen, p.texto, COALESCE(m.codigolocal, p.moneda) as moneda "
                     . "from FraterSoftPiaWebBundle:Preciosevento p "
+                    . "left join p.idmoneda m "
                     . "where p.idevento = " . $idevento . $filtromoneda
                     . " order by p.precio"
             )

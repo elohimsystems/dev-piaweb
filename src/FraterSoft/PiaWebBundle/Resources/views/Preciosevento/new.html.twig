@@ -1,12 +1,24 @@
 {% extends '::base.html.twig' %}
 {% block style %} 
 {{ include("FraterSoftPiaWebBundle:Default:FS-CSS-Library.html.twig",{'numero_botones':0}) }}    
+<link href="{{asset('bundles/fratersoftpiaweb/fine-uploader/fine-uploader.min.css')}}" rel="stylesheet" type="text/css"/>
 <style type="text/css">
     #tabs{  /* Oculta el tabs para que se muestre luego de cargar todo el html */
         display: none;
     }
     #formulario > div:nth-child(1){
         display: none;
+    }
+    #imagen_precio {
+        max-width: 180px;
+        max-height: 180px;
+        display: block;
+        margin: 8px auto;
+        object-fit: contain;
+    }
+    #seccion_imagen_precio {
+        text-align: center;
+        margin-top: 10px;
     }
 </style>
 {% endblock %}  
@@ -27,7 +39,16 @@
         <div id="dialogformGuardar">
             {{ form_start(form,{'attr': {'id': 'formulario'}}) }}
             {{ form_end(form) }} 
+            <div id="seccion_imagen_precio">
+                <img id="imagen_precio" src="{{asset('bundles/fratersoftpiaweb/images/sinimagen.png')}}" alt="Imagen del precio">
+                <button type="button" id="boton_imagen_precio" class="ui-button ui-widget ui-corner-all">Seleccionar imagen</button>
+                <button type="button" id="quitar_imagen_precio" class="ui-button ui-widget ui-corner-all">Quitar imagen</button>
+            </div>
         </div>          
+        <div id="uploadimage">
+            <div id="fine-uploader"></div>
+            {{ include("FraterSoftPiaWebBundle:Evento:template-fineuploader.html.twig") }}
+        </div>
         <div id="dialogelimiar">
             ¿Esta seguro que desea elimar la fila <strong id="eliminar"></strong>?
         </div> 
@@ -41,6 +62,7 @@
 
 <link href="{{asset('bundles/fratersoftpiaweb/css/jquery.datetimepicker.css')}}" rel="stylesheet" type="text/css"/>
 <script src="{{asset('bundles/fratersoftpiaweb/js/jquery.datetimepicker.full.js')}}" type="text/javascript"></script>  
+<script src="{{asset('bundles/fratersoftpiaweb/fine-uploader/fine-uploader.min.js')}}" type="text/javascript"></script>
 <script>
     $(document).ready(function () { 
         var entidad = 'preciosevento';
@@ -53,7 +75,12 @@
                 "{{ path(entidad ~ '_create')}}", //Url para crear
                 "{{ path(entidad ~ '_update',{'id':'_id_'})}}", //Url para editar
                 "{{ path(entidad ~ '_listaajax',{'idevento': idevento }) }}", //Url para buscar los datos a listar
-                //[{posicion:4, config:{title:"Competencia",data:"competencia"}}]
+                [{reemplaza:true, config:{title:"Imagen",data:"imagen",width:"70",
+                    render:function(data){
+                        if(!data)
+                            return "";
+                        return "<img src='{{asset('bundles/fratersoftpiaweb/fine-uploader/files/')}}"+data+"' style='max-width:60px;max-height:60px;object-fit:contain;' alt='Imagen del precio'>";
+                    }}}]
         );
         dialogGuardar($('#formulario'),{{campos|json_encode|raw}});
         dialogEliminar('{{ path(entidad ~ '_delete',{'id':'_id_'})}}');
@@ -83,7 +110,55 @@
             format: "d/m/Y H:i",
             defaultSelect: true,
             lang: 'es',
-        });          
+        });
+
+        var imagenInput = $("#{{ form.imagen.vars.id }}");
+        imagenInput.closest("div").hide();
+
+        function actualizarPreviewImagen() {
+            if (imagenInput.val()) {
+                $("#imagen_precio").attr(
+                    "src",
+                    "{{asset('bundles/fratersoftpiaweb/fine-uploader/files/') }}" + imagenInput.val()
+                );
+            } else {
+                $("#imagen_precio").attr("src", "{{asset('bundles/fratersoftpiaweb/images/sinimagen.png')}}");
+            }
+        }
+
+        $("#dialogformGuardar").on("dialogopen", function () {
+            actualizarPreviewImagen();
+        });
+
+        $("#boton_imagen_precio").on("click", function () {
+            cargar_imagen(imagenInput, $("#imagen_precio"), 800, 800, "jpg");
+        });
+
+        $("#quitar_imagen_precio").on("click", function () {
+            imagenInput.val("");
+            actualizarPreviewImagen();
+        });
+
+        $("#uploadimage").dialog({
+            autoOpen: false,
+            modal: true,
+            buttons: [
+                {
+                    text: "Aceptar",
+                    click: function () {
+                        $(this).dialog("close");
+                    }
+                },
+                {
+                    text: "Cerrar",
+                    click: function () {
+                        $(this).dialog("close");
+                    }
+                }
+            ]
+        });
+
+        actualizarPreviewImagen();
             
     });    
 </script>    

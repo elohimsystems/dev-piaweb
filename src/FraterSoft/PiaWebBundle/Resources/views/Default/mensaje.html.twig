@@ -98,6 +98,15 @@
     </style>
 {% endblock %} 
 {% block body %}
+<div class="pia-wrapper">
+    <div id="application-header">
+        {{ include("FraterSoftPiaWebBundle:Default:_header.html.twig") }}
+    </div>
+    <script>
+        if (window.self !== window.top) {
+            document.getElementById('application-header').style.display = 'none';
+        }
+    </script>
     <div class="contenido">
         <p id="mensaje">{{ texto | raw }}</p>
         <div id="botonera">
@@ -115,4 +124,5 @@
             {% endif %}
         </div>
     </div>
+</div>
 {% endblock %}    

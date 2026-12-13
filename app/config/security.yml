@@ -16,7 +16,7 @@ security:
             security: false
 
         public:
-            pattern:  ^/(competidor/(findform|consultar|asociadosajax|buscar|.+/validaemailpersonalajax)|inscrito/(new|create|categorias|buscarprecioajax|precioeventoajax|preciocompetenciaajax|cupocompetenciasajax|\d+/confirmacion|.+confirmaciongrupo)|pago/(new|newtdc|newgrupo|.+/formaspagoajax))
+            pattern:  ^/(competidor/(consultar|asociadosajax|buscar|.+/validaemailpersonalajax)|inscrito/(create|categorias|buscarprecioajax|precioeventoajax|preciocompetenciaajax|cupocompetenciasajax|\d+/confirmacion|.+confirmaciongrupo)|pago/(new|newtdc|newgrupo|.+/formaspagoajax))
             security: false
 
         main:
@@ -39,6 +39,8 @@ security:
         - { path: ^/cuenta-movil, role: IS_AUTHENTICATED_ANONYMOUSLY }
         - { path: ^/contacto$, role: IS_AUTHENTICATED_ANONYMOUSLY }
         - { path: ^/evento/\d+/detalle, role: IS_AUTHENTICATED_ANONYMOUSLY }
+        - { path: ^/competidor/findform, role: IS_AUTHENTICATED_ANONYMOUSLY }
+        - { path: ^/inscrito/new, role: IS_AUTHENTICATED_ANONYMOUSLY }
         - { path: ^/sitemap\.xml$, role: IS_AUTHENTICATED_ANONYMOUSLY }
         - { path: ^/$, role: IS_AUTHENTICATED_ANONYMOUSLY }
         - { path: ^/maestros, role: ROLE_SUPER_ADMIN }
