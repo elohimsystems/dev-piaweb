@@ -5,6 +5,7 @@ namespace FraterSoft\PiaWebBundle\Form;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolverInterface;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 class PrecioscompetenciaType extends AbstractType
 {
@@ -16,7 +17,12 @@ class PrecioscompetenciaType extends AbstractType
     {
         $builder
             ->add('idcompetencia')
-            ->add('precio')
+            ->add('precio', null, array(
+                'required' => true,
+                'constraints' => array(
+                    new NotBlank(array('message' => 'Debe indicar el precio.')),
+                ),
+            ))
             ->add('cantidad')
             ->add('hasta', null, array(
                 'label'=>'Hasta',
