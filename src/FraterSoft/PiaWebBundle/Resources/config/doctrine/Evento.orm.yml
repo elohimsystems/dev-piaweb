@@ -210,6 +210,23 @@ FraterSoft\PiaWebBundle\Entity\Evento:
             nullable: true
             comment: 'Permite inscribirse en varias competencias/modalidades a la vez'
             default: false
+        modalidadtarifas:
+            type: string
+            nullable: false
+            length: 20
+            fixed: false
+            comment: 'Modalidades de tarifas permitidas para el evento'
+            default: 'individuales'
+        inscripciongrupal:
+            type: boolean
+            nullable: false
+            comment: 'Compatibilidad: indica que el evento permite tarifas grupales'
+            default: false
+        integrantesgrupo:
+            type: integer
+            nullable: true
+            unsigned: false
+            comment: 'Cantidad fija de integrantes por grupo'
         titulocompetencias:
             type: string
             nullable: true

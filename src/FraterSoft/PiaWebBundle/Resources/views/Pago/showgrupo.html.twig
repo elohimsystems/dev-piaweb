@@ -9,7 +9,11 @@
             $("#titulo" ).append("<h1>Pre-Inscripcion Grupal</h1>");
             $("#botonera" ).append("<button class='ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only'>" +
                 "<a href='{{ path('competidor_find',{'idevento':inscripcionesgrupo[0]['idevento']['id']}) }}'>Continuar</a></button>");
+            {% if esGrupoEvento %}
+            $("#categoria").append("TARIFA TOTAL DEL GRUPO");
+            {% else %}
             $("#categoria").append("CATEGORIA: {{ inscripcionesgrupo[0].idcategoria.descripcion|upper }}");
+            {% endif %}
             var camposmostrar=["idpia.iddocumento","idpia.nombre","idpia.apellido"];
             {% for atributo in atributoscriterios %}
                 camposmostrar.push("idpia.{{ atributo.idatributo.nombre }}")
@@ -35,7 +39,7 @@
             var dataSet = [
                 ["Total Pagado","{{pago.monto}}"],
                 ["Forma de Pago","{{twiglib.textoFormasDePago(pago.tipo)|trim}}"],
-                ["Banco de donde pago","{{pago.idbanco.nombre}}"],
+                ["Banco de donde pago","{% if pago.idbanco %}{{ pago.idbanco.nombre }}{% else %}No aplica{% endif %}"],
                 ["Referencia","{{pago.referencia}}"],
             ]
             $('#datospago').DataTable({

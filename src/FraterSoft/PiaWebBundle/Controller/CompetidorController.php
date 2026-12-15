@@ -14,6 +14,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 
 use FraterSoft\PiaWebBundle\Entity\Competidor;
+use FraterSoft\PiaWebBundle\Entity\Evento;
 use FraterSoft\PiaWebBundle\Entity\Inscrito;
 use FraterSoft\PiaWebBundle\Form\CompetidorType;
 use FraterSoft\PiaWebBundle\Entity\CampeonatoCompetidores;
@@ -390,17 +391,14 @@ class CompetidorController extends commonPIAClass {
                 $competidor = $em->getRepository('FraterSoftPiaWebBundle:Competidor')
                         ->findOneBy(array($atributo => $buscar));
                 if (!$competidor) {
-                    return $this->redirect($this->generateUrl('inscrito_new', array(
-                                        'idevento' => $idevento,
-                                        'idcompetidor' => 0,
-                                        'iddocumento' => $buscar,
-                    )));
+                    return $this->continuarDesdeFindform($evento, 0, $buscar, null);
                 } else {
-                    return $this->redirect($this->generateUrl('inscrito_new', array(
-                                        'idevento' => $idevento,
-                                        'idcompetidor' => $competidor->getId(),
-                                        'iddocumento' => $competidor->getIdDocumento(),
-                    )));
+                    return $this->continuarDesdeFindform(
+                        $evento,
+                        $competidor->getId(),
+                        $competidor->getIdDocumento(),
+                        $competidor
+                    );
                 }                
             }
             else{ //Si se esta buscando por Numero
@@ -414,11 +412,12 @@ class CompetidorController extends commonPIAClass {
                                 'tema' => $evento->getTema()
                     ));                    
                 } else {
-                    return $this->redirect($this->generateUrl('inscrito_new', array(
-                                        'idevento' => $idevento,
-                                        'idcompetidor' => $competidor->getId(),
-                                        'iddocumento' => $competidor->getIdDocumento(),
-                    )));
+                    return $this->continuarDesdeFindform(
+                        $evento,
+                        $competidor->getId(),
+                        $competidor->getIdDocumento(),
+                        $competidor
+                    );
                 }                   
             }
         }
@@ -428,6 +427,30 @@ class CompetidorController extends commonPIAClass {
                     'form' => $form->createView(),
                     'preciosEvento' => $preciosPorEvento,
         ));
+    }
+
+    private function continuarDesdeFindform(Evento $evento, $idcompetidor, $iddocumento, $competidor)
+    {
+        $em = $this->getDoctrine()->getManager();
+        $inscripciones = $competidor
+            ? $em->getRepository('FraterSoftPiaWebBundle:Inscrito')
+                ->buscarInscrito($evento->getId(), $competidor->getId())
+            : array();
+
+        if ($evento->getModalidadtarifas() === Evento::TARIFAS_AMBAS && !$inscripciones) {
+            return $this->render('FraterSoftPiaWebBundle:Competidor:seleccionarmodalidad.html.twig', array(
+                'evento' => $evento,
+                'competidor' => $competidor,
+                'idcompetidor' => $idcompetidor,
+                'iddocumento' => $iddocumento,
+            ));
+        }
+
+        return $this->redirect($this->generateUrl('inscrito_new', array(
+            'idevento' => $evento->getId(),
+            'idcompetidor' => $idcompetidor,
+            'iddocumento' => $iddocumento,
+        )));
     }
     
     public function buscarAction(Request $request, $idevento) {
@@ -1410,6 +1433,37 @@ class CompetidorController extends commonPIAClass {
                 
         $evento = $em->getRepository('FraterSoftPiaWebBundle:Evento')->find($idevento);
         if ($evento) {        
+            if ($evento->getInscripciongrupal()) {
+                $integrantesGrupo = $em->getRepository('FraterSoftPiaWebBundle:Inscrito')->findBy(array(
+                    'idevento' => $idevento,
+                    'idgrupo' => $idgrupo,
+                ));
+                if (!$integrantesGrupo) {
+                    return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                                'url' => $this->generateUrl('competidor_find', array('idevento' => $idevento)),
+                                'texto' => 'No se encontró el grupo solicitado para este evento.',
+                                'tema' => $evento->getTema()
+                    ));
+                }
+                $idcompetencia = 0;
+
+                $integrantesRequeridos = (int) $evento->getIntegrantesgrupo();
+                if ($integrantesRequeridos < 2) {
+                    return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                                'url' => $this->generateUrl('competidor_find', array('idevento' => $idevento)),
+                                'texto' => 'El evento no tiene una cantidad válida de integrantes por grupo configurada.',
+                                'tema' => $evento->getTema()
+                    ));
+                }
+                if (count($integrantesGrupo) >= $integrantesRequeridos) {
+                    return $this->redirect($this->generateUrl('pago_newgrupo', array(
+                        'idevento' => $idevento,
+                        'idcompetencia' => $idcompetencia,
+                        'idgrupo' => $idgrupo,
+                    )));
+                }
+            }
+
             $browser = $this->getBrowser();
             $navegador = $browser['name'];
             $versionB = $browser['version'];

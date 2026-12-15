@@ -50,6 +50,11 @@ class Preciosevento
     private $moneda;
 
     /**
+     * @var boolean
+     */
+    private $grupal = false;
+
+    /**
      * @var \FraterSoft\PiaWebBundle\Entity\Evento
      */
     private $idevento;
@@ -274,6 +279,29 @@ class Preciosevento
     public function getIdmoneda()
     {
         return $this->idmoneda;
+    }
+
+    /**
+     * Set grupal
+     *
+     * @param boolean $grupal
+     * @return Preciosevento
+     */
+    public function setGrupal($grupal)
+    {
+        $this->grupal = $grupal;
+
+        return $this;
+    }
+
+    /**
+     * Get grupal
+     *
+     * @return boolean
+     */
+    public function getGrupal()
+    {
+        return $this->grupal;
     }
     
 }

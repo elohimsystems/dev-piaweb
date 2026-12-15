@@ -118,12 +118,11 @@ class InscritoRepository extends EntityRepository
             ->createQuery(
                 'SELECT i,p,c FROM FraterSoftPiaWebBundle:Inscrito i '
                     . 'LEFT JOIN '
-                        . 'i.idpago p '
+                        . 'i.pagos p '
                     . 'LEFT JOIN '
                         . 'i.idcompetencia c '
                     . 'WHERE '
-                        . '(i.idpago=p or i.idpago is null)'
-                        . 'and i.status = 1 '
+                        . 'i.status = 1 '
                         . 'and (p.conciliado=false or p.conciliado is null) '
                         . 'and (p.tipo!=\'3\' or p.tipo is null)'
                         . 'and i.idevento=' . $idevento
@@ -163,7 +162,7 @@ class InscritoRepository extends EntityRepository
             ->createQuery(
                 'SELECT i,p,c,co,ca,es FROM FraterSoftPiaWebBundle:Inscrito i '
                     . 'LEFT JOIN '
-                        . 'i.idpago p '
+                        . 'i.pagos p '
                     . 'LEFT JOIN '
                         . 'i.idcompetencia c '
                     . 'LEFT JOIN '
@@ -173,8 +172,7 @@ class InscritoRepository extends EntityRepository
                     . 'JOIN '
                         . 'co.idestado es '
                     . 'WHERE '
-                        . '(i.idpago=p or i.idpago is null) '
-                        . 'and i.idpia=co '
+                        . 'i.idpia=co '
                         . 'and co.idestado=es '
                         . 'and i.status = 1 '
                         . 'and (p.conciliado=false or p.conciliado is null) '
@@ -193,12 +191,11 @@ class InscritoRepository extends EntityRepository
             ->createQuery(
                 'SELECT i,p,c FROM FraterSoftPiaWebBundle:Inscrito i '
                     . 'JOIN '
-                        . 'i.idpago p '
+                        . 'i.pagos p '
                     . 'LEFT JOIN '
                         . 'i.idcompetencia c '
                     . 'WHERE '
-                        . 'i.idpago=p '
-                        . 'and i.status = 1 '
+                        . 'i.status = 1 '
                         . 'and p.tipo=\'3\''
                         . 'and i.idevento=' . $idevento
                     . 'ORDER BY '
@@ -333,8 +330,9 @@ class InscritoRepository extends EntityRepository
 
         $recaudado = $em->createQuery(
                 'SELECT COALESCE(SUM(p.monto), 0) FROM FraterSoftPiaWebBundle:Pago p '
-                . 'JOIN p.idinscrito i '
-                . 'WHERE i.status = 1 AND p.conciliado = true AND i.idevento = ' . $idevento
+                . 'WHERE p.id IN (SELECT DISTINCT pago.id FROM FraterSoftPiaWebBundle:Pago pago '
+                . 'JOIN pago.inscritos i '
+                . 'WHERE i.status = 1 AND pago.conciliado = true AND i.idevento = ' . $idevento . ')'
             )->getSingleScalarResult();
 
         return array(
@@ -365,9 +363,9 @@ class InscritoRepository extends EntityRepository
     {
         return $this->getEntityManager()
             ->createQuery(
-                'SELECT p.conciliado, p.tipo, count(i) as cantidad FROM FraterSoftPiaWebBundle:Inscrito i '
+                'SELECT p.conciliado, p.tipo, count(distinct i.id) as cantidad FROM FraterSoftPiaWebBundle:Inscrito i '
                     . ' LEFT JOIN'
-                        . ' i.idpago p'
+                        . ' i.pagos p'
                     . ' WHERE'
                         . ' i.status = 1 '
                         . ' and i.idevento=' . $idevento
@@ -381,9 +379,9 @@ class InscritoRepository extends EntityRepository
     {
         return $this->getEntityManager()
             ->createQuery(
-                'SELECT p.tipo, count(i) as cantidad FROM FraterSoftPiaWebBundle:Inscrito i '
+                'SELECT p.tipo, count(distinct i.id) as cantidad FROM FraterSoftPiaWebBundle:Inscrito i '
                     . ' JOIN'
-                        . ' i.idpago p'
+                        . ' i.pagos p'
                     . ' WHERE'
                         . ' i.status = 1 '
                         . ' and i.idevento=' . $idevento
@@ -455,7 +453,7 @@ class InscritoRepository extends EntityRepository
         return $this->getEntityManager()
             ->createQuery(
                 'SELECT i FROM FraterSoftPiaWebBundle:Inscrito i '
-                    . ' JOIN i.idpago p'
+                    . ' JOIN i.pagos p'
                     . ' WHERE'
                         . ' i.status = 1 '
                         . ' and i.idevento=' . $idevento
@@ -508,8 +506,11 @@ class InscritoRepository extends EntityRepository
         //$clasificador=(is_null($idatributo))?"":" and " . $atributo . "=" . (($atributo->getTipodato()=='S')?"'":"") . $valor . (($atributo->getTipodato()=='S')?"'":"");
         $sql = "select piaaccess.tminscritos.id from piaaccess.tminscritos "
                 . "inner join piaaccess.tmcompetidores on tmcompetidores.id = tminscritos.idpia "
-                . "inner join piaaccess.tmpagos on tmpagos.idinscrito = tminscritos.id "
-                . "where idevento=" . $idevento . " and numero is null and conciliado=true " . $clasificador
+                . "where tminscritos.idevento=" . $idevento . " and tminscritos.numero is null "
+                . "and exists (select 1 from piaaccess.trpagosinscritos pi "
+                . "inner join piaaccess.tmpagos on tmpagos.id = pi.idpago "
+                . "where pi.idinscrito = tminscritos.id and tmpagos.conciliado=true) "
+                . $clasificador
                 . $ordenarpor ;
         $stmt = $em->getConnection()->prepare($sql);
         $stmt->execute(); 
@@ -540,11 +541,31 @@ class InscritoRepository extends EntityRepository
                     . 'LEFT JOIN p.idbanco b '
                     . 'LEFT JOIN p.idformapago fp '
                     . 'WHERE '
-                        . 'i.idevento=' . $idevento
+                        . 'i.idevento=' . $idevento . ' '
+                        . 'and i.status <> 3 '
                     . 'ORDER BY '
                         . 'i.secuencia ASC'
             )
             ->getArrayResult();
+    }
+
+    public function numerosPorGrupo($idevento)
+    {
+        $sql = 'SELECT idgrupo '
+            . 'FROM piaaccess.tminscritos '
+            . 'WHERE idevento = :idevento AND idgrupo IS NOT NULL AND idgrupo <> \'\' '
+            . 'GROUP BY idgrupo '
+            . 'ORDER BY MIN(secuencia) ASC, idgrupo ASC';
+        $stmt = $this->getEntityManager()->getConnection()->prepare($sql);
+        $stmt->bindValue('idevento', $idevento);
+        $stmt->execute();
+
+        $numeros = array();
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $indice => $grupo) {
+            $numeros[(string) $grupo['idgrupo']] = $indice + 1;
+        }
+
+        return $numeros;
     }
     
     public function estadisticas($idevento,$entidad_atributo)
@@ -564,14 +585,16 @@ class InscritoRepository extends EntityRepository
             		. 'when i.status=1 and p.id is null then \'PREINSCRITOS SIN PAGO\' ' 
             		. 'when i.status=1 and p.conciliado is null and p.tipo=\'3\' then \'TDC SIN PAGAR\' '
                     . 'end as valor, '
-                    . 'count(i) as cantidad '
-                    . ' from piaaccess.tminscritos i left join piaaccess.tmpagos p on i.id=p.idinscrito where i.idevento= ' . $idevento
+                    . 'count(distinct i.id) as cantidad '
+                    . ' from piaaccess.tminscritos i left join piaaccess.trpagosinscritos pi on pi.idinscrito=i.id '
+                    . 'left join piaaccess.tmpagos p on p.id=pi.idpago where i.idevento= ' . $idevento
                     . 'group by p.id,p.conciliado, i.status, p.tipo) e group by valor order by cantidad desc';
                 break;
             case ($entidad=="Categoria" && $atributo=='descripcion'):
-                $sql = "select " . $nombreTabla . "." .$atributo . " || ' - ' || piaaccess.tmcompetidores.sexo as valor, count(".$nombreTabla."." .$atributo .") as cantidad from piaaccess.tminscritos "
+                $sql = "select " . $nombreTabla . "." .$atributo . " || ' - ' || piaaccess.tmcompetidores.sexo as valor, count(distinct tminscritos.id) as cantidad from piaaccess.tminscritos "
                         . "inner join piaaccess.tmcompetidores on tmcompetidores.id = tminscritos.idpia "
-                        . "inner join piaaccess.tmpagos on tmpagos.idinscrito = tminscritos.id "
+                        . "inner join piaaccess.trpagosinscritos pi on pi.idinscrito = tminscritos.id "
+                        . "inner join piaaccess.tmpagos on tmpagos.id = pi.idpago "
                         . "left join piaaccess.tmcategorias on tmcategorias.id = tminscritos.idcategoria "
                         . "left join piaaccess.tmcompetencias on tmcompetencias.id = tminscritos.idcompetencia "
                         . "where tminscritos.idevento=" . $idevento . " and tmpagos.conciliado=true " 
@@ -581,8 +604,9 @@ class InscritoRepository extends EntityRepository
                 switch(true){
                     case ($tipo=="datetime" || $tipo=="datetimetz"):
                         $sql = 'select to_date(valor,\'dd/mm/yyyy\') as valor,sum(cantidad) as cantidad from (' 
-                            . 'select to_char(i.fechahora,\'dd/mm/yyyy\') as valor,count(i) as cantidad '
-                            . 'from piaaccess.tminscritos i left join piaaccess.tmpagos p on i.id=p.idinscrito where p.conciliado=true and i.idevento=' . $idevento
+                            . 'select to_char(i.fechahora,\'dd/mm/yyyy\') as valor,count(distinct i.id) as cantidad '
+                            . 'from piaaccess.tminscritos i inner join piaaccess.trpagosinscritos pi on pi.idinscrito=i.id '
+                            . 'inner join piaaccess.tmpagos p on p.id=pi.idpago where p.conciliado=true and i.idevento=' . $idevento
                             . 'group by i.fechahora) e group by valor order by valor';
                         break;
                     default:
@@ -592,9 +616,10 @@ class InscritoRepository extends EntityRepository
                             $nombreTabla = "tmestados";
                             $atributo = "nombre";
                         }
-                        $sql = "select " . $nombreTabla . "." .$atributo . " as valor, count(".$nombreTabla."." .$atributo .") as cantidad from piaaccess.tminscritos "
+                        $sql = "select " . $nombreTabla . "." .$atributo . " as valor, count(distinct tminscritos.id) as cantidad from piaaccess.tminscritos "
                                 . "inner join piaaccess.tmcompetidores on tmcompetidores.id = tminscritos.idpia "
-                                . "inner join piaaccess.tmpagos on tmpagos.idinscrito = tminscritos.id "
+                                . "inner join piaaccess.trpagosinscritos pi on pi.idinscrito = tminscritos.id "
+                                . "inner join piaaccess.tmpagos on tmpagos.id = pi.idpago "
                                 . "left join piaaccess.tmcategorias on tmcategorias.id = tminscritos.idcategoria "
                                 . "left join piaaccess.tmcompetencias on tmcompetencias.id = tminscritos.idcompetencia "
                                 . $leftJoinEstado

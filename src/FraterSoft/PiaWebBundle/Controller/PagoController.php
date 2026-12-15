@@ -106,7 +106,7 @@ class PagoController extends commonPIAClass {
                 'id' => $entity->getId(),
                 'email'=>$this->get('session')->get('useremail'))));
         }
-        if (!$form->isValid()) {
+        if ($esGrupoEvento && !$form->isValid()) {
             print_r("form no es valido");print_r("<hr>");
             if(count($form->getErrors())>0){
                 foreach ($form->getErrors() as $key => $error) {
@@ -134,7 +134,7 @@ class PagoController extends commonPIAClass {
      *
      * @return \Symfony\Component\Form\Form The form
      */
-    private function createCreateForm(Pago $entity,$idevento=null,$idgrupo=null,$idinscripcion=null) {
+    private function createCreateForm(Pago $entity,$idevento=null,$idgrupo=null,$idinscripcion=null,$idmoneda=null) {
         if(is_null($idgrupo)){
             $form = $this->createForm(new PagoType(), $entity, array(
                 'action' => $this->generateUrl('pago_create',array('idinscripcion'=>$idinscripcion)),
@@ -149,12 +149,48 @@ class PagoController extends commonPIAClass {
                 )),
                 'method' => 'POST',
             ));
-            $this->clearFormPago($form);
-            $form
-                ->add('idcategoria', 'entity', array(
+            $em = $this->getDoctrine()->getManager();
+            $evento = $em->getRepository('FraterSoftPiaWebBundle:Evento')->find($idevento);
+            $esGrupoEvento = $evento && $evento->getInscripciongrupal();
+            if (!$esGrupoEvento) {
+                $this->clearFormPago($form);
+            }
+            if ($esGrupoEvento) {
+                $monedaPorDefecto = null;
+                $monedas = $this->MonedasEvento($em, $monedaPorDefecto, $evento);
+                if ($idmoneda === null || !isset($monedas[$idmoneda])) {
+                    $idmoneda = $monedaPorDefecto;
+                }
+
+                $form->add('idmoneda', 'choice', array(
+                    'choices' => $monedas,
+                    'label' => 'Moneda',
+                    'expanded' => true,
+                    'data' => $idmoneda,
+                    'mapped' => false,
+                ));
+
+                $cuentas = $em->getRepository('FraterSoftPiaWebBundle:Organizadorcuentas')->findBy(array(
+                    'idorganizador' => $evento->getIdorganizador()->getId(),
+                ));
+                $cuentasChoices = array();
+                foreach ($cuentas as $cuenta) {
+                    $cuentasChoices[$cuenta->getId()] = $cuenta->getIdbanco()->getNombre();
+                }
+                $form->add('idcuenta', 'choice', array(
+                    'choices' => $cuentasChoices,
+                    'mapped' => false,
+                ));
+            }
+
+            if (!$esGrupoEvento) {
+                $form->add('idcategoria', 'entity', array(
                     'mapped' => false,
                     'class' => 'FraterSoftPiaWebBundle:Categoria',
-                ))
+                ));
+            }
+
+            $form
                 ->add('info',null,array(
                     'mapped' => false,
                     'label'=>'INFORMACION DE PAGO',
@@ -163,12 +199,17 @@ class PagoController extends commonPIAClass {
                 ))                      
                 ->add('precio','text',array(
                     'mapped' => false,
+                    'read_only' => (bool) $esGrupoEvento,
                 ))
                 ->add('monto')
                 ->add('referencia')
                 ->add('idbanco')
                 ->add('texto','hidden')                
-            ;            
+            ;
+
+            if ($esGrupoEvento) {
+                $this->addFormasPago($form, $evento, $idmoneda, false);
+            }
         }
         $form->add('submit', 'submit', array('label' => 'Continuar'));
 
@@ -370,6 +411,7 @@ class PagoController extends commonPIAClass {
         $em = $this->getDoctrine()->getManager();
 
         $pago = $em->getRepository('FraterSoftPiaWebBundle:Pago')->find($idpago);
+        $evento = $em->getRepository('FraterSoftPiaWebBundle:Evento')->find($idevento);
         
         $inscripcionesgrupo = $em->getRepository('FraterSoftPiaWebBundle:Inscrito')->inscritosGrupoObjetos(
                 $idevento,
@@ -388,6 +430,7 @@ class PagoController extends commonPIAClass {
                 'pago' => $pago,
                 'inscripcionesgrupo'=>$inscripcionesgrupo,
                 'atributoscriterios'=>$atributoscriterios,
+                'esGrupoEvento' => $evento && $evento->getInscripciongrupal(),
         ));
     }
 
@@ -835,26 +878,59 @@ class PagoController extends commonPIAClass {
         $em = $this->getDoctrine()->getManager();
 
         $evento=$em->getRepository('FraterSoftPiaWebBundle:Evento')->find($idevento);
+        if (!$evento) {
+            throw $this->createNotFoundException('No se encontró el evento.');
+        }
+        $esGrupoEvento = (bool) $evento->getInscripciongrupal();
         
         $campos=["iddocumento","nombre","apellido"];
         $inscripcionesgrupo = $em->getRepository('FraterSoftPiaWebBundle:Inscrito')->inscritosGrupo($idevento,$idgrupo,$campos);
-        $competencia=$em->getRepository('FraterSoftPiaWebBundle:Competencia')->find($idcompetencia);
+        $competencia = $esGrupoEvento
+            ? null
+            : $em->getRepository('FraterSoftPiaWebBundle:Competencia')->find($idcompetencia);
 
-        if(count($inscripcionesgrupo)<$competencia->getGrupo()->getIntegrantes())
+        $grupoIncompleto = $esGrupoEvento
+            ? ((int) $evento->getIntegrantesgrupo() < 2
+                || count($inscripcionesgrupo) !== (int) $evento->getIntegrantesgrupo())
+            : (!$competencia || count($inscripcionesgrupo) < $competencia->getGrupo()->getIntegrantes());
+        if($grupoIncompleto)
             return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
                         'url' => $this->generateUrl('competidor_findgrupo', array(
                             'idevento' => $idevento,
-                            'idcompetencia' => $idcompetencia,
+                            'idcompetencia' => $esGrupoEvento ? 0 : $idcompetencia,
                             'idgrupo' => $idgrupo,)),
                         'texto' => 'El grupo no tiene instegrantes necesarios, sera redirigido para agregar el resto de los instegrantes',
                         'tema' => $evento->getTema()
             ));            
+
+        if ($esGrupoEvento
+                && !$em->getRepository('FraterSoftPiaWebBundle:Preciosevento')
+                    ->BuscaPreciosEvento($idevento, null, true)->count()) {
+            return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                        'url' => $this->generateUrl('inscrito_confirmaciongrupo', array(
+                            'idevento' => $idevento,
+                            'idcompetencia' => 0,
+                            'idgrupo' => $idgrupo,
+                        )),
+                        'texto' => 'No hay una tarifa por grupo disponible para este evento. El organizador debe configurarla antes de finalizar el pago.',
+                        'tema' => $evento->getTema()
+            ));
+        }
         
         $entity = new Pago();
         $form = $this->createCreateForm($entity,$idevento,$idgrupo);
+        if ($esGrupoEvento && !$form->has('idformapago')) {
+            return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                        'url' => $this->generateUrl('competidor_find', array('idevento' => $idevento)),
+                        'texto' => 'No se ha configurado al menos una forma de pago pública para este evento.',
+                        'tema' => $evento->getTema()
+            ));
+        }
         
         $preciosarray = array();
-        $preciosarray=$this->preciosArray($emptyvalue_precio,$idevento, $idcompetencia);
+        if (!$esGrupoEvento) {
+            $preciosarray=$this->preciosArray($emptyvalue_precio,$idevento, $idcompetencia);
+        }
 //        $preciosarray = array();
 //        $precios = $this->buscarPrecio($idevento, $idcompetencia, null);
 //        foreach ($precios as $precio) {
@@ -866,33 +942,42 @@ class PagoController extends commonPIAClass {
         /***********************************************************************
          * Este bloque de codigo esta exactamente igual en inscrito controller
          **********************************************************************/
-        $categorias = $this->seleccionaCategoriasGrupo($idevento,$idcompetencia,$idgrupo);
-        if ($categorias->count()==0) {
-            return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
-                        'url' => $this->generateUrl('competidor_find', array('idevento' => $idevento)),
-                        'texto' => 'No existe una Categorias aplicable a este grupo',
-                        'tema' => $evento->getTema()
-            ));
+        if (!$esGrupoEvento) {
+            $categorias = $this->seleccionaCategoriasGrupo($idevento,$idcompetencia,$idgrupo);
+            if ($categorias->count()==0) {
+                return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                            'url' => $this->generateUrl('competidor_find', array('idevento' => $idevento)),
+                            'texto' => 'No existe una Categorias aplicable a este grupo',
+                            'tema' => $evento->getTema()
+                ));
+            }
+            $emptyvalue_categoria = (count($categorias) > 1)?'Seleccione una Categoría':null;
         }
-        $emptyvalue_categoria = (count($categorias) > 1)?'Seleccione una Categoría':null;
         /**********************************************************************/
         
         $arrayrecargas=array();
-        $arrayrecargas=$this->EntitiesToArray($evento->getIdrecarga(),$this->getCampos($em,'Recarga'));        
+        $recargas = $evento->getIdrecarga();
+        $arrayrecargas = $this->EntitiesToArray(
+            $recargas ? $recargas->toArray() : array(),
+            $this->getCampos($em,'Recarga')
+        );
         
-        $form
-                ->add('idcategoria', 'entity', array(
+        if (!$esGrupoEvento) {
+            $form->add('idcategoria', 'entity', array(
                     'mapped' => false,
                     'class' => 'FraterSoftPiaWebBundle:Categoria',
                     'label' => 'Categoria Grupo',
                     'choices' => $categorias,
                     'empty_value' => $emptyvalue_categoria,
                     'required' => true,                
-                ))
+                ));
+        }
+        $form
                 ->add('precio','text',array(
                     'mapped' => false,
                     'label'=>'Precio',
                     'required' => true,
+                    'read_only' => $esGrupoEvento,
                 ))
                 ->add('monto','text', array(
                     'label'=>'Total a Pagar',
@@ -901,7 +986,6 @@ class PagoController extends commonPIAClass {
                     'read_only' =>'true',
                     'attr'=>array('style'=>'display:none'),
                 ))
-                ->add('idformapago')
                 ->add('referencia','text', array(
                     'label'=>'Número Operación ',
                     'label_attr' => array('id' => 'label_pago_referencia')
@@ -917,7 +1001,7 @@ class PagoController extends commonPIAClass {
                                 ->setParameter('idpais', 115);
                     },
                 ))
-                ->add('submit', 'submit', array('label' => 'Inscribir'))                
+                ->add('submit', 'submit', array('label' => 'Registrar Pago'))
         ;
         $this->addBotonRegresar($form,$this->generateUrl('competidor_find', array('idevento' => $idevento)));
         
@@ -925,13 +1009,13 @@ class PagoController extends commonPIAClass {
         $arraymonedas=$this->MonedasEvento($em,$default_moneda,$evento);
         
         $arrayincrementos= array();
-        $this->addFormasPago($form,$evento,$default_moneda);  
-        $formaspago=$em->getRepository('FraterSoftPiaWebBundle:Formaspagoevento')
-                ->findBy(array(
-            'idevento' => $idevento,
-        ));
+        $parametrosFormasPago = array();
+        $formaspago = $em->getRepository('FraterSoftPiaWebBundle:Formaspagoevento')
+                ->listarPublicos($idevento, $default_moneda);
         foreach($formaspago as $formapago){
             $arrayincrementos[$formapago->getIdformapago()->getId()]=$formapago->getIncremento();
+            $parametrosFormasPago[$formapago->getIdformapago()->getId()] =
+                $formapago->getIdformapago()->getParametros();
         }
 
         return $this->render('FraterSoftPiaWebBundle:Pago:newgrupo.html.twig', array(
@@ -941,7 +1025,9 @@ class PagoController extends commonPIAClass {
             'campos'=>$this->getCampos($em,'Inscrito'),
             'form' => $form->createView(),
             'incremento' => $arrayincrementos,
+            'fpparametros' => $parametrosFormasPago,
             'recargas'=>$arrayrecargas,
+            'esGrupoEvento' => $esGrupoEvento,
         ));
     }
     
@@ -950,13 +1036,153 @@ class PagoController extends commonPIAClass {
      *
      */
     public function createGrupoAction(Request $request,$idevento,$idgrupo) {
-                
+        $em = $this->getDoctrine()->getManager();
+        $datosPago = $request->request->get('fratersoft_piawebbundle_pago', array());
+        $idmonedaSolicitada = isset($datosPago['idmoneda']) ? $datosPago['idmoneda'] : null;
+        $evento = $em->getRepository('FraterSoftPiaWebBundle:Evento')->find($idevento);
+        $esGrupoEvento = $evento && $evento->getInscripciongrupal();
+        $inscripcionGrupoPrincipal = $em->getRepository('FraterSoftPiaWebBundle:Inscrito')->findOneBy(array(
+            'idevento' => $idevento,
+            'idgrupo' => $idgrupo,
+        ));
+        $idcompetenciaGrupo = $esGrupoEvento || !$inscripcionGrupoPrincipal
+            || !$inscripcionGrupoPrincipal->getIdcompetencia()
+            ? 0
+            : $inscripcionGrupoPrincipal->getIdcompetencia()->getId();
         $entity = new Pago();
-        $form = $this->createCreateForm($entity,$idevento,$idgrupo);
+        $form = $this->createCreateForm($entity,$idevento,$idgrupo,null,$idmonedaSolicitada);
         $form->handleRequest($request);
 
         if ($form->isSubmitted()) {
-            $em = $this->getDoctrine()->getManager();
+            if (!$form->isValid()) {
+                return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                    'url' => $this->generateUrl('pago_newgrupo', array(
+                        'idevento' => $idevento,
+                        'idcompetencia' => $idcompetenciaGrupo,
+                        'idgrupo' => $idgrupo,
+                    )),
+                    'texto' => 'No se pudo validar la información del pago: ' . json_encode($this->getErrorMessages($form)),
+                    'tema' => $evento ? $evento->getTema() : null,
+                ));
+            }
+            if ($evento && $evento->getInscripciongrupal()) {
+                $integrantesGrupo = $em->getRepository('FraterSoftPiaWebBundle:Inscrito')->findBy(array(
+                    'idevento' => $idevento,
+                    'idgrupo' => $idgrupo,
+                    'status' => 3,
+                ));
+                if ((int) $evento->getIntegrantesgrupo() < 2
+                        || count($integrantesGrupo) !== (int) $evento->getIntegrantesgrupo()) {
+                    if ($integrantesGrupo) {
+                        return $this->redirect($this->generateUrl('inscrito_confirmaciongrupo', array(
+                            'idevento' => $idevento,
+                            'idcompetencia' => 0,
+                            'idgrupo' => $idgrupo,
+                        )));
+                    }
+                    return $this->redirect($this->generateUrl('competidor_find', array('idevento' => $idevento)));
+                }
+            }
+
+            $moneda = $esGrupoEvento && $idmonedaSolicitada
+                ? $em->getRepository('FraterSoftPiaWebBundle:Moneda')->find($idmonedaSolicitada)
+                : null;
+            $precioGrupo = isset($datosPago['precio']) && is_numeric($datosPago['precio'])
+                ? (float) $datosPago['precio']
+                : null;
+            if ($esGrupoEvento && (!$moneda || $precioGrupo === null)) {
+                return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                    'url' => $this->generateUrl('pago_newgrupo', array(
+                        'idevento' => $idevento,
+                        'idcompetencia' => $idcompetenciaGrupo,
+                        'idgrupo' => $idgrupo,
+                    )),
+                    'texto' => 'Seleccione una moneda y un precio válido para continuar.',
+                    'tema' => $evento ? $evento->getTema() : null,
+                ));
+            }
+            if (!$esGrupoEvento && $precioGrupo === null) {
+                $precioGrupo = 0;
+            }
+
+            if ($esGrupoEvento) {
+                $preciosDisponibles = $em->getRepository('FraterSoftPiaWebBundle:Preciosevento')
+                    ->BuscaPreciosEvento($idevento, $moneda->getId(), true);
+                $precioValido = false;
+                foreach ($preciosDisponibles as $precioDisponible) {
+                    if (round((float) $precioDisponible['precio'], 2) === round($precioGrupo, 2)) {
+                        $precioValido = true;
+                        break;
+                    }
+                }
+                if (!$precioValido) {
+                    return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                        'url' => $this->generateUrl('pago_newgrupo', array(
+                            'idevento' => $idevento,
+                            'idcompetencia' => 0,
+                            'idgrupo' => $idgrupo,
+                        )),
+                        'texto' => 'La tarifa grupal seleccionada ya no está disponible. Seleccione otra tarifa para continuar.',
+                        'tema' => $evento->getTema(),
+                    ));
+                }
+            }
+
+            if ($esGrupoEvento) {
+                $idFormaPago = isset($datosPago['idformapago']) ? $datosPago['idformapago'] : null;
+                $formaPago = $idFormaPago
+                    ? $em->getRepository('FraterSoftPiaWebBundle:Formaspago')->find($idFormaPago)
+                    : null;
+                $formasPagoDisponibles = $em->getRepository('FraterSoftPiaWebBundle:Formaspagoevento')
+                    ->listarPublicos($idevento, $moneda->getId());
+                $formaPagoValida = false;
+                foreach ($formasPagoDisponibles as $formaPagoEvento) {
+                    if ($formaPago && $formaPagoEvento->getIdformapago()->getId() == $formaPago->getId()) {
+                        $formaPagoValida = true;
+                        break;
+                    }
+                }
+                if (!$formaPagoValida) {
+                    return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                        'url' => $this->generateUrl('pago_newgrupo', array(
+                            'idevento' => $idevento,
+                            'idcompetencia' => $idcompetenciaGrupo,
+                            'idgrupo' => $idgrupo,
+                        )),
+                        'texto' => 'Seleccione una forma de pago disponible para la moneda elegida.',
+                        'tema' => $evento ? $evento->getTema() : null,
+                    ));
+                }
+
+                $entity->setIdmoneda($moneda);
+                $entity->setIdformapago($formaPago);
+                $idCuenta = $form->get('idcuenta')->getData();
+                $cuenta = $idCuenta
+                    ? $em->getRepository('FraterSoftPiaWebBundle:Organizadorcuentas')->findOneBy(array(
+                        'id' => $idCuenta,
+                        'idorganizador' => $evento->getIdorganizador(),
+                    ))
+                    : null;
+                if (!$cuenta) {
+                    return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                        'url' => $this->generateUrl('pago_newgrupo', array(
+                            'idevento' => $idevento,
+                            'idcompetencia' => $idcompetenciaGrupo,
+                            'idgrupo' => $idgrupo,
+                        )),
+                        'texto' => 'Seleccione una cuenta bancaria válida para el pago.',
+                        'tema' => $evento->getTema(),
+                    ));
+                }
+                $entity->setIdcuenta($cuenta);
+                $montoTotal = $precioGrupo;
+                if ($evento->getIdrecarga()) {
+                    foreach ($evento->getIdrecarga() as $recarga) {
+                        $montoTotal += $precioGrupo * ((float) $recarga->getPorcentaje() / 100);
+                    }
+                }
+                $entity->setMonto(round($montoTotal, 2));
+            }
             $em->persist($entity);
             
             $em = $this->getDoctrine()->getManager();
@@ -964,11 +1190,17 @@ class PagoController extends commonPIAClass {
                 'idevento'=>$idevento,
                 'idgrupo'=>$idgrupo
             ));
-            $categoria = $em->getRepository('FraterSoftPiaWebBundle:Categoria')->find($form->get('idcategoria')->getData()->getId());
+            $categoria = null;
+            if (!$esGrupoEvento && $form->has('idcategoria') && $form->get('idcategoria')->getData()) {
+                $categoria = $em->getRepository('FraterSoftPiaWebBundle:Categoria')
+                    ->find($form->get('idcategoria')->getData()->getId());
+            }
             foreach($inscripcionesgrupo as $inscripcion){
                 $inscripcion->setIdpago($entity);
-                $inscripcion->setIdcategoria($categoria);
-                $inscripcion->setPrecio($request->request->get('fratersoft_piawebbundle_pago')['precio']/count($inscripcionesgrupo));
+                if (!$esGrupoEvento) {
+                    $inscripcion->setIdcategoria($categoria);
+                }
+                $inscripcion->setPrecio($precioGrupo/count($inscripcionesgrupo));
                 $inscripcion->setStatus(commonPIAClass::ESTATUS_INSCRIPCION_ACTIVA);
                 $em->persist($inscripcion);
             }
@@ -984,11 +1216,11 @@ class PagoController extends commonPIAClass {
             )));
         }
 
-        return $this->render('FraterSoftPiaWebBundle:Pago:newgrupo.html.twig', array(
-                    'idevento' => $idevento,
-                    'idcategoria' => $form->get('idcategoria')->getData()->getId(),
-                    'idgrupo'=>$idgrupo
-        ));
+        return $this->redirect($this->generateUrl('pago_newgrupo', array(
+            'idevento' => $idevento,
+            'idcompetencia' => $idcompetenciaGrupo,
+            'idgrupo' => $idgrupo,
+        )));
     }
     
     public function registroAction($id,$email) {

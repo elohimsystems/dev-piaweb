@@ -128,6 +128,49 @@ class Pago
      * @var \FraterSoft\PiaWebBundle\Entity\Organizadorcuentas
      */
     private $idcuenta;
+
+    /**
+     * @var \Doctrine\Common\Collections\Collection
+     */
+    private $inscritos;
+
+    public function __construct()
+    {
+        $this->inscritos = new \Doctrine\Common\Collections\ArrayCollection();
+    }
+
+    public function addInscrito(\FraterSoft\PiaWebBundle\Entity\Inscrito $inscrito)
+    {
+        if (!$this->inscritos->contains($inscrito)) {
+            $this->inscritos[] = $inscrito;
+        }
+
+        if (!$inscrito->getPagos()->contains($this)) {
+            $inscrito->getPagos()->add($this);
+        }
+
+        return $this;
+    }
+
+    public function removeInscrito(\FraterSoft\PiaWebBundle\Entity\Inscrito $inscrito)
+    {
+        $this->inscritos->removeElement($inscrito);
+
+        if ($inscrito->getPagos()->contains($this)) {
+            $inscrito->getPagos()->removeElement($this);
+        }
+
+        if ($this->idinscrito === $inscrito) {
+            $this->idinscrito = null;
+        }
+
+        return $this;
+    }
+
+    public function getInscritos()
+    {
+        return $this->inscritos;
+    }
     
     /**
      * Get id
@@ -631,7 +674,15 @@ class Pago
      */
     public function setIdinscrito(\FraterSoft\PiaWebBundle\Entity\Inscrito $idinscrito = null)
     {
+        if ($this->idinscrito !== null && $this->idinscrito !== $idinscrito) {
+            $this->removeInscrito($this->idinscrito);
+        }
+
         $this->idinscrito = $idinscrito;
+
+        if ($idinscrito !== null) {
+            $this->addInscrito($idinscrito);
+        }
     
         return $this;
     }

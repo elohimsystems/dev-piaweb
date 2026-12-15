@@ -122,6 +122,9 @@
                     <thead>
                         <tr>
                             <th>Nro</th>
+                            {% if mostrarGrupo %}
+                            <th>Grupo</th>
+                            {% endif %}
                             <th>{{ titulocompetencias|default('Competencia') }}</th>
                             <th>Cedula</th>                
                             <th>Apellido</th>
@@ -138,6 +141,9 @@
                         {% for anulada in anuladas %}
                             <tr>
                                 <td>{{ anulada.secuencia }}</a></td>
+                                {% if mostrarGrupo %}
+                                <td>{{ numerosGrupo[anulada.idgrupo]|default('') }}</td>
+                                {% endif %}
                                 <td>{% if anulada.idcompetencia is not null %}{{ anulada.idcompetencia.descripcion }}{% else %}{% for ic in anulada.competencias %}{{ ic.idcompetencia.descripcion }}{% if not loop.last %} / {% endif %}{% endfor %}{% endif %}</td>
                                 <td>{{ anulada.idpia.iddocumento }}</td>
                                 <td>{{ anulada.idpia.apellido|upper }}</td>

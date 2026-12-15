@@ -1,6 +1,48 @@
 {% extends '::base.html.twig' %}
 {% import "FraterSoftPiaWebBundle:Default:FS-TWIG-Library.html.twig" as twiglib %}
+{% form_theme form _self %}
+{% block _fratersoft_piawebbundle_pago_idmoneda_widget %}
+    <div {{ block('widget_container_attributes') }}>
+        {% for child in form %}
+            <label for="{{ child.vars.id }}" class="moneda-card">
+                {{ form_widget(child) }}
+                <span>{{ child.vars.label }}</span>
+            </label>
+        {% endfor %}
+    </div>
+{% endblock %}
+{% block _fratersoft_piawebbundle_pago_precio_row %}
+    {% if form.vars.read_only %}
+        <div id="selector_tarifa_grupal">
+            <label for="tarifa_grupal">Precio</label>
+            {{ form_errors(form) }}
+            {{ form_widget(form, {'attr': {'style': 'display:none;'}}) }}
+            <select id="tarifa_grupal" required="required">
+                <option value="">Seleccione una tarifa</option>
+            </select>
+            <div id="mensaje_tarifa_grupal"></div>
+        </div>
+    {% else %}
+        <div>
+            {{ form_label(form) }}
+            {{ form_errors(form) }}
+            {{ form_widget(form) }}
+        </div>
+    {% endif %}
+{% endblock %}
+{% block _fratersoft_piawebbundle_pago_message_row %}
+    {{ form_widget(form) }}
+{% endblock %}
+{% block _fratersoft_piawebbundle_pago_info_row %}
+    {{ form_widget(form) }}
+{% endblock %}
 {% if inscrito.idevento.tema is defined and inscrito.idevento.tema is not null %}{% set temastyle=inscrito.idevento.tema.styles %}{% endif %}
+{% block stylesheets %}
+    <link href="{{ asset('bundles/fratersoftpiaweb/css/jquery.datetimepicker.css') }}" rel="stylesheet" type="text/css"/>
+{% endblock %}
+{% block jsQuery %}
+    <script src="{{ asset('bundles/fratersoftpiaweb/js/jquery.datetimepicker.full.js') }}" type="text/javascript"></script>
+{% endblock %}
 {% block style %}
     {{ include("FraterSoftPiaWebBundle:Default:FS-CSS-Library.html.twig",{'numero_botones':2}) }}    
     <style type="text/css">
@@ -16,6 +58,9 @@
             border: 0px solid black;
             width: 400px;
         }        
+        #inscritosgrupo {
+            width: 100%;
+        }
         #titulo{
             text-align: center;
             font-size: 24px;
@@ -67,7 +112,77 @@
         #divform{
             text-align: center;
             margin-top: 10px;
+            width: 400px;
+            margin-left: auto;
+            margin-right: auto;
         }
+        #formulario > div:nth-child(n+0) > label {
+            display: inline-block;
+            width: 180px;
+            text-align: left;
+            vertical-align: middle;
+        }
+        #formulario > div:nth-child(n+0) > select {
+            height: 21px;
+            width: 204px;
+        }
+        {% if form.idmoneda is defined %}
+        #{{ form.idmoneda.vars.id }} {
+            width: 200px;
+            float: none;
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            vertical-align: middle;
+            white-space: normal;
+        }
+        #{{ form.idmoneda.vars.id }} .moneda-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            margin: 0;
+            padding: 4px 6px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background: #f7f7f7;
+            cursor: pointer;
+        }
+        #{{ form.idmoneda.vars.id }} .moneda-card input[type="radio"] {
+            width: auto;
+            margin: 0;
+        }
+        #{{ form.idmoneda.vars.id }} .moneda-card span {
+            text-align: center;
+        }
+        #{{ form.idmoneda.vars.id }} .moneda-card:has(input:checked) {
+            background: #eaf3fc;
+            border-color: #337ab7;
+        }
+        #{{ form.idmoneda.vars.id }} .moneda-card input[type="radio"]:checked + span {
+            font-weight: bold;
+            color: #204d74;
+        }
+        #selector_tarifa_grupal > select {
+            box-sizing: border-box;
+            width: 204px;
+            flex: 0 0 204px;
+            vertical-align: middle;
+        }
+        #selector_tarifa_grupal {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            padding-left: 10px;
+        }
+        #selector_tarifa_grupal > label {
+            flex: 0 0 180px;
+            box-sizing: border-box;
+        }
+        #selector_tarifa_grupal > #mensaje_tarifa_grupal {
+            flex: 0 0 100%;
+        }
+        {% endif %}
         input.error,select.error,.verimail-error.valid { 
             border: 1px solid red; 
             background-color: #ffa07a;
@@ -83,14 +198,6 @@
             width: 48%;
             text-align: center;
         }   
-        .group_fields {
-            width: 345px !important;
-            border: 1px solid black;
-            text-align: center !important;
-            font-size: 10px;
-            font-weight: bold;
-            padding:3px;
-        }           
     </style>
 {% endblock %}  
 {% block body -%}
@@ -113,12 +220,24 @@
     <script>
         $().ready(function () {
             
+            var parametros = {{ fpparametros|json_encode|raw }};
+            {% if form.fechapago is defined %}
+            $("#{{ form.fechapago.vars.id }}").datetimepicker({
+                format: "d/m/Y",
+                defaultSelect: true,
+                lang: 'es',
+                timepicker: false
+            });
+            {% endif %}
             $("#formulario").validate();
+            {% if esGrupoEvento %}
+            ocultaCamposPagoForm($('#formulario'));
+            {% endif %}
             
             var table = tablaDatosArrayObjetos(
                 "inscritosgrupo",                           //nombre de la tabla
                 {{inscripcionesgrupo|json_encode|raw}},     //conjunto de datos a mostrar
-                "INTEGRANTES DEL GRUPO",                     //titulo
+                "PAGO DE PRE-INSCRIPCION GRUPAL",            //titulo
                 [//Agregar una columna de botones en la posicion indicada, con los parametros descritos
                     {
                         "posicion":7,
@@ -141,6 +260,12 @@
             //Habilita el campo del banco justo antes de enviar el formulario
             $("form#formulario" ).submit(function( event ) {
                 $("#{{ form.precio.vars.id }}").removeAttr("disabled");
+                {% if esGrupoEvento %}
+                if (!$("#{{ form.precio.vars.id }}").val()) {
+                    alert("Debe seleccionar una tarifa por grupo.");
+                    return false;
+                }
+                {% endif %}
                 if($("#{{ form.idformapago.vars.id }}").val()=='1')
                     $("#{{ form.idbanco.vars.id }}").removeAttr("disabled");
                 if($("#{{ form.idformapago.vars.id }}").val()=='0'){
@@ -149,6 +274,80 @@
                 }                
             });
 
+            {% if esGrupoEvento %}
+            $("#{{ form.precio.vars.id }}").removeAttr("required");
+
+            function idMonedaSeleccionada() {
+                var moneda = $("input[name='{{ form.idmoneda.vars.full_name }}']:checked").val();
+                return moneda || $("#{{ form.idmoneda.vars.id }}").val();
+            }
+
+            function actualizarTarifasGrupo() {
+                var idmoneda = idMonedaSeleccionada();
+                $("#tarifa_grupal").empty().append("<option value=''>Seleccione una tarifa</option>");
+                $("#{{ form.precio.vars.id }}").val("");
+                $("#{{ form.monto.vars.id }}").val("");
+                $("#mensaje_tarifa_grupal").text("");
+                if (!idmoneda) {
+                    $("#mensaje_tarifa_grupal").text("Seleccione una moneda para consultar las tarifas disponibles.");
+                    return;
+                }
+                $.ajax({
+                    type: "GET",
+                    data: {
+                        idevento: {{ idevento }},
+                        idcompetencia: 0,
+                        idcategoria: "",
+                        idmoneda: idmoneda,
+                        grupal: 1
+                    },
+                    url: "{{ path('inscrito_precio') }}",
+                    dataType: "json",
+                    success: function (datos) {
+                        var tarifas = datos && datos.values && datos.values.length
+                            ? datos.values[0].values
+                            : [];
+                        if (!tarifas || tarifas.length === 0) {
+                            $("#mensaje_tarifa_grupal").text("No hay tarifas grupales disponibles en esta moneda.");
+                            return;
+                        }
+                        $.each(tarifas, function (key, tarifa) {
+                            var texto = (tarifa.texto ? tarifa.texto + " " : "")
+                                + (tarifa.moneda ? tarifa.moneda + " " : "")
+                                + tarifa.precio;
+                            $("#tarifa_grupal").append(
+                                $("<option>", { value: tarifa.precio, text: texto }).attr("texto", tarifa.texto || "")
+                            );
+                        });
+                        if (tarifas.length === 1) {
+                            $("#tarifa_grupal").val(String(tarifas[0].precio)).trigger("change");
+                        }
+                    },
+                    error: function (jqXHR) {
+                        alert("PIA Ajax Error: " + jqXHR.responseText);
+                    }
+                });
+            }
+
+            $("#tarifa_grupal").change(function () {
+                var precio = $(this).val();
+                $("#{{ form.precio.vars.id }}").val(precio);
+                setTextoPrecio($(this).find("option:selected"), $("#{{ form.texto.vars.id }}"));
+                if (precio) {
+                    calcularTotalPagar(
+                        $("#{{ form.precio.vars.id }}"),
+                        $("#{{ form.monto.vars.id }}"),
+                        {{ recargas|json_encode|raw }}
+                    );
+                }
+            });
+            $("input[name='{{ form.idmoneda.vars.full_name }}']").change(function () {
+                actualizarTarifasGrupo();
+                ocultaCamposPagoForm($("#formulario"));
+                buscarFormasPago($("#formulario"), {{ idevento }}, $(this).val());
+            });
+            actualizarTarifasGrupo();
+            {% else %}
             buscaPrecio(
                     {{idevento}},
                     {{idcompetencia}},
@@ -165,14 +364,31 @@
                         {{recargas|json_encode|raw}}
                 );
             });   
+            {% endif %}
 
             $("#{{ form.idformapago.vars.id }}").change(function () {
+                {% if esGrupoEvento %}
+                var idFormaPago = $(this).val();
+                var parametrosFormaPago = [];
+                if (window.sessionStorage.getItem('idfp' + idFormaPago) != null) {
+                    parametrosFormaPago = jQuery.parseJSON(window.sessionStorage.getItem('idfp' + idFormaPago));
+                } else if (parametros[idFormaPago]) {
+                    parametrosFormaPago = jQuery.parseJSON(parametros[idFormaPago]);
+                }
+                ocultaCamposPagoForm($("#formulario"));
                 manejoFormularioPago(
                         $("#{{ form.precio.vars.id }}"),
                         $('#formulario'),
-                        {% if incremento[3] is defined %}{{incremento[3]}}{%else%}null{% endif %},
-                        null
+                        parametrosFormaPago
                 ); 
+                {% else %}
+                manejoFormularioPago(
+                        $("#{{ form.precio.vars.id }}"),
+                        $('#formulario'),
+                        {% if incremento[3] is defined %}{{ incremento[3] }}{% else %}null{% endif %},
+                        null
+                );
+                {% endif %}
             });
             
             $("#dialogEliminar").dialog({

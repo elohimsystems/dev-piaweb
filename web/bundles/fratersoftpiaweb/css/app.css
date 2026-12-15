@@ -1,3 +1,52 @@
 .pia-wrapper {
     padding: 10px 5px;
 }
+
+button,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+.ui-button,
+.btn,
+.dt-button,
+.qq-btn,
+.qq-upload-button,
+ul#icons li.ui-state-default {
+    background-color: #6c757d !important;
+    background-image: none !important;
+    border-color: #5a6268 !important;
+    color: #fff !important;
+}
+
+button:hover,
+input[type="button"]:hover,
+input[type="submit"]:hover,
+input[type="reset"]:hover,
+.ui-button:hover,
+.ui-button:focus,
+.btn:hover,
+.dt-button:hover,
+.qq-btn:hover,
+.qq-upload-button:hover,
+ul#icons li.ui-state-default:hover {
+    background-color: #5a6268 !important;
+    border-color: #4e555b !important;
+    color: #fff !important;
+}
+
+ul#icons li.ui-state-default .ui-icon {
+    background-image: url("../js/jquery-ui-1.12.1.custom/images/ui-icons_ffffff_256x240.png") !important;
+}
+
+#btnLimpiarInscritos {
+    background-color: #c0392b !important;
+    background-image: none !important;
+    border-color: #a93226 !important;
+    color: #fff !important;
+}
+
+#btnLimpiarInscritos:hover {
+    background-color: #a93226 !important;
+    border-color: #922b21 !important;
+    color: #fff !important;
+}

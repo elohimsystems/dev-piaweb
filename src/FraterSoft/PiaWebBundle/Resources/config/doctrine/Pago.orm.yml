@@ -157,7 +157,7 @@ FraterSoft\PiaWebBundle\Entity\Pago:
             targetEntity: Inscrito
             cascade: {  }
             mappedBy: null
-            inversedBy: pagos
+            inversedBy: null
             joinColumns:
                 idinscrito:
                     referencedColumnName: id
@@ -171,4 +171,21 @@ FraterSoft\PiaWebBundle\Entity\Pago:
                 idcuenta:
                     referencedColumnName: id
             orphanRemoval: false
+    manyToMany:
+        inscritos:
+            targetEntity: Inscrito
+            cascade: { }
+            mappedBy: null
+            inversedBy: pagos
+            joinTable:
+                name: piaaccess.trpagosinscritos
+                joinColumns:
+                    -
+                        name: idpago
+                        referencedColumnName: id
+                inverseJoinColumns:
+                    -
+                        name: idinscrito
+                        referencedColumnName: id
+            orderBy: null
     lifecycleCallbacks: {  }

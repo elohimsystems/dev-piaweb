@@ -31,14 +31,22 @@
         }
         .qq-uploader {
             width: inherit;
+            max-height: 350px;
+            overflow-y: auto;
             border-radius: 3px;
             background-color: #a1aec7;
             border: 1px dashed #CCCCCC;
             padding: 5px;
-            //height: 295px;
+            box-sizing: border-box;
         }
         .qq-file-info{
             color: black;
+        }
+        .qq-thumbnail-wrapper img.qq-thumbnail-selector{
+            max-width: 380px;
+            max-height: 230px;
+            width: auto;
+            height: auto;
         }
         #block-form {
             float: left;
@@ -216,7 +224,7 @@
         
 
         $("#boton_logo").on('click', function() {
-            cargar_imagen($("#{{ edit_form.logo.vars.id }}"),$("#imagen_logo"),500,300);
+            cargar_imagen($("#{{ edit_form.logo.vars.id }}"),$("#imagen_logo"),3000,3000);
         });
 
         $("#boton_rutamapa").on('click', function() {

@@ -16,7 +16,7 @@ security:
             security: false
 
         public:
-            pattern:  ^/(competidor/(consultar|asociadosajax|buscar|.+/validaemailpersonalajax)|inscrito/(create|categorias|buscarprecioajax|precioeventoajax|preciocompetenciaajax|cupocompetenciasajax|\d+/confirmacion|.+confirmaciongrupo)|pago/(new|newtdc|newgrupo|.+/formaspagoajax))
+            pattern:  ^/(competidor/(consultar|asociadosajax|buscar|.+/validaemailpersonalajax)|inscrito/(create|categorias|buscarprecioajax|precioeventoajax|preciocompetenciaajax|cupocompetenciasajax|\d+/confirmacion|.+confirmaciongrupo|cancelargrupo/\d+/[^/]+)|pago/(new|newtdc|newgrupo|.+/formaspagoajax))
             security: false
 
         main:

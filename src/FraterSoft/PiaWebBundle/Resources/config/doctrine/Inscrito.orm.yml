@@ -115,11 +115,12 @@ FraterSoft\PiaWebBundle\Entity\Inscrito:
                 idpia:
                     referencedColumnName: id
             orphanRemoval: false
-    oneToMany:
+    manyToMany:
         pagos:
             targetEntity: Pago
-            mappedBy: idinscrito
+            mappedBy: inscritos
             cascade: [persist]
+    oneToMany:
         competencias:
             targetEntity: InscritoCompetencia
             mappedBy: idinscrito

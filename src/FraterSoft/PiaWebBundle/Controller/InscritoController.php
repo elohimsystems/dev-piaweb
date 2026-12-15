@@ -90,6 +90,20 @@ class InscritoController extends commonPIAClass {
         return($nivel_seguridad);
     }
 
+    private function agregarNumerosGrupo(array $inscripciones, array $numerosGrupo)
+    {
+        foreach ($inscripciones as $indice => $inscripcion) {
+            $idgrupo = isset($inscripcion['idgrupo']) ? $inscripcion['idgrupo'] : null;
+            $claveGrupo = ($idgrupo !== null && $idgrupo !== '') ? (string) $idgrupo : null;
+            $inscripciones[$indice]['numerogrupo'] = $claveGrupo !== null
+                && isset($numerosGrupo[$claveGrupo])
+                    ? $numerosGrupo[$claveGrupo]
+                    : null;
+        }
+
+        return $inscripciones;
+    }
+
     public function listapreinscritosAction($idevento) {
         $em = $this->getDoctrine()->getManager();
         $email = $this->getUser()->getEmail();
@@ -126,6 +140,11 @@ class InscritoController extends commonPIAClass {
 
         $conciliadas = $em->getRepository('FraterSoftPiaWebBundle:Inscrito')
                 ->listarNoConciliadasAjax($idevento);        
+        $repository = $em->getRepository('FraterSoftPiaWebBundle:Inscrito');
+        $conciliadas = $this->agregarNumerosGrupo(
+            $conciliadas,
+            $repository->numerosPorGrupo($idevento)
+        );
 
         $jsonContent = $serializer->serialize(array(
             "recordsTotal"=> count($conciliadas),
@@ -244,11 +263,15 @@ class InscritoController extends commonPIAClass {
         $anuladas = $em->getRepository('FraterSoftPiaWebBundle:Inscrito')
                 ->listarAnuladas($idevento);
 
-
         $evento = $em->getRepository('FraterSoftPiaWebBundle:Evento')->find($idevento);       
+        $numerosGrupo = $evento->permiteInscripcionGrupal()
+            ? $em->getRepository('FraterSoftPiaWebBundle:Inscrito')->numerosPorGrupo($idevento)
+            : array();
 
         return $this->render('FraterSoftPiaWebBundle:Inscrito:lista_anulados.html.twig', array(
                     'anuladas' => $anuladas,
+                    'numerosGrupo' => $numerosGrupo,
+                    'mostrarGrupo' => $evento->permiteInscripcionGrupal(),
                     'idevento' => $idevento,
                     'email' => $email,
                     'nombreevento'=>$evento->getNombre(),
@@ -299,10 +322,50 @@ class InscritoController extends commonPIAClass {
         //submit, para que handleRequest capture la seleccion. El evento se determina leyendo
         //el POST crudo porque el formulario aun no ha sido vinculado en este punto.
         $esMulticompetencia = false;
+        $esGrupalEvento = false;
+        $eventoSubmit = null;
+        $modoInscripcionSubmit = null;
         $datosSubmit = $request->request->get($form->getName());
         $idEventoSubmit = is_array($datosSubmit) && !empty($datosSubmit['idevento']) ? $datosSubmit['idevento'] : null;
         if ($idEventoSubmit) {
             $eventoSubmit = $em->getRepository('FraterSoftPiaWebBundle:Evento')->find($idEventoSubmit);
+            if ($eventoSubmit && $eventoSubmit->getInscripciongrupal()) {
+                $modoInscripcionSubmit = isset($datosSubmit['modoinscripcion'])
+                    ? $datosSubmit['modoinscripcion']
+                    : null;
+                $opcionesInscripcion = array();
+                if ($eventoSubmit->permiteInscripcionIndividual()) {
+                    $opcionesInscripcion['individual'] = 'Individual';
+                }
+                if ($eventoSubmit->permiteInscripcionGrupal()) {
+                    $opcionesInscripcion['grupal'] = 'Grupal';
+                }
+                if ($idgrupo === null && count($opcionesInscripcion) === 1) {
+                    $modoInscripcionSubmit = key($opcionesInscripcion);
+                }
+                $esGrupalEvento = $idgrupo !== null || $modoInscripcionSubmit === 'grupal';
+
+                if ($idgrupo !== null) {
+                    $form->add('modoinscripcion', 'hidden', array(
+                        'mapped' => false,
+                        'data' => 'grupal',
+                    ));
+                } else {
+                    $form->add('modoinscripcion', 'choice', array(
+                        'mapped' => false,
+                        'label' => 'Tipo de inscripción',
+                        'choices' => $opcionesInscripcion,
+                        'expanded' => true,
+                        'required' => true,
+                        'data' => isset($opcionesInscripcion['individual']) ? 'individual' : 'grupal',
+                    ));
+                }
+
+                if ($esGrupalEvento) {
+                    $form->remove('pagos');
+                }
+            }
+
             if ($eventoSubmit && $eventoSubmit->getMulticompetencia()) {
                 $competenciasSubmit = $em->getRepository('FraterSoftPiaWebBundle:Competencia')
                         ->findBy(array('idevento' => $idEventoSubmit));
@@ -310,6 +373,9 @@ class InscritoController extends commonPIAClass {
                     $esMulticompetencia = true;
                     if ($form->has('idcompetencia')) {
                         $form->remove('idcompetencia');
+                    }
+                    if ($form->has('idcategoria')) {
+                        $form->remove('idcategoria');
                     }
                     $form->add('idcompetencias', 'entity', array(
                         'class' => 'FraterSoftPiaWebBundle:Competencia',
@@ -324,6 +390,55 @@ class InscritoController extends commonPIAClass {
         }
 
         $form->handleRequest($request);
+
+        $opcionesInscripcionPermitidas = array();
+        if ($eventoSubmit && $eventoSubmit->permiteInscripcionIndividual()) {
+            $opcionesInscripcionPermitidas[] = 'individual';
+        }
+        if ($eventoSubmit && $eventoSubmit->permiteInscripcionGrupal()) {
+            $opcionesInscripcionPermitidas[] = 'grupal';
+        }
+        if ($eventoSubmit && $eventoSubmit->getInscripciongrupal() && $idgrupo === null
+                && !in_array($modoInscripcionSubmit, $opcionesInscripcionPermitidas, true)) {
+            return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                        'url' => $this->generateUrl('competidor_find', array('idevento' => $idEventoSubmit)),
+                        'texto' => 'Seleccione una modalidad de inscripción permitida para este evento.',
+                        'tema' => $eventoSubmit->getTema()
+            ));
+        }
+
+        if ($esGrupalEvento && $eventoSubmit) {
+            $integrantesRequeridos = (int) $eventoSubmit->getIntegrantesgrupo();
+            if ($integrantesRequeridos < 2) {
+                return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                            'url' => $this->generateUrl('competidor_find', array('idevento' => $idEventoSubmit)),
+                            'texto' => 'El evento no tiene una cantidad válida de integrantes por grupo configurada.',
+                            'tema' => $eventoSubmit->getTema()
+                ));
+            }
+
+            if ($idgrupo !== null) {
+                $integrantesExistentes = $em->getRepository('FraterSoftPiaWebBundle:Inscrito')->findBy(array(
+                    'idevento' => $idEventoSubmit,
+                    'idgrupo' => $idgrupo,
+                ));
+                if (!$integrantesExistentes) {
+                    return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                                'url' => $this->generateUrl('competidor_find', array('idevento' => $idEventoSubmit)),
+                                'texto' => 'No se encontró el grupo solicitado.',
+                                'tema' => $eventoSubmit->getTema()
+                    ));
+                }
+
+                if ($em->getRepository('FraterSoftPiaWebBundle:Inscrito')->cantidadIntegrantesGrupo($idgrupo) >= $integrantesRequeridos) {
+                    return $this->redirect($this->generateUrl('pago_newgrupo', array(
+                        'idevento' => $idEventoSubmit,
+                        'idcompetencia' => 0,
+                        'idgrupo' => $idgrupo,
+                    )));
+                }
+            }
+        }
 
         //En multicompetencia debe marcarse al menos una modalidad
         if ($esMulticompetencia) {
@@ -373,6 +488,62 @@ class InscritoController extends commonPIAClass {
         } else {
             $idcompetenciasSeleccionadas = null;
             $competencia = $form->get('idcompetencia')->getData();
+        }
+
+        if ($esGrupalEvento
+                && (!$competencia || !$competencia->getIdevento()
+                    || (string) $competencia->getIdevento()->getId() !== (string) $idEventoSubmit)) {
+            return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                        'url' => $this->generateUrl('competidor_find', array('idevento' => $idEventoSubmit)),
+                        'texto' => 'Seleccione una competencia válida para el evento.',
+                        'tema' => $eventoSubmit->getTema()
+            ));
+        }
+
+        if ($idcompetenciasSeleccionadas !== null || ($eventoSubmit && $eventoSubmit->getInscripciongrupal())) {
+            $categoriasValidas = true;
+            if ($idcompetenciasSeleccionadas !== null) {
+                foreach ($idcompetenciasSeleccionadas as $competenciaSeleccionada) {
+                    $idCategoriaSeleccionada = $request->request->get('idcategoria_' . $competenciaSeleccionada->getId());
+                    $categoriaSeleccionada = $idCategoriaSeleccionada
+                        ? $em->getRepository('FraterSoftPiaWebBundle:Categoria')->find($idCategoriaSeleccionada)
+                        : null;
+                    if (!$categoriaSeleccionada || !$categoriaSeleccionada->getIdcompetencia()
+                            || (string) $categoriaSeleccionada->getIdcompetencia()->getId()
+                                !== (string) $competenciaSeleccionada->getId()
+                            || !$categoriaSeleccionada->getIdcompetencia()->getIdevento()
+                            || (string) $categoriaSeleccionada->getIdcompetencia()->getIdevento()->getId()
+                                !== (string) $idEventoSubmit) {
+                        $categoriasValidas = false;
+                        break;
+                    }
+                }
+            } else {
+                $categoriaSeleccionada = $form->has('idcategoria')
+                    ? $form->get('idcategoria')->getData()
+                    : null;
+                $categoriasValidas = $categoriaSeleccionada
+                    && $categoriaSeleccionada->getIdcompetencia()
+                    && (string) $categoriaSeleccionada->getIdcompetencia()->getId() === (string) $competencia->getId()
+                    && $categoriaSeleccionada->getIdcompetencia()->getIdevento()
+                    && (string) $categoriaSeleccionada->getIdcompetencia()->getIdevento()->getId()
+                        === (string) $idEventoSubmit;
+            }
+
+            if (!$categoriasValidas) {
+                $url = ($eventoSubmit && $eventoSubmit->getInscripciongrupal() && $idgrupo !== null)
+                    ? $this->generateUrl('inscrito_confirmaciongrupo', array(
+                        'idevento' => $idEventoSubmit,
+                        'idcompetencia' => 0,
+                        'idgrupo' => $idgrupo,
+                    ))
+                    : $this->generateUrl('competidor_find', array('idevento' => $idEventoSubmit));
+                return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
+                            'url' => $url,
+                            'texto' => 'Seleccione una categoría válida para cada competencia del evento.',
+                            'tema' => $eventoSubmit ? $eventoSubmit->getTema() : null
+                ));
+            }
         }
 
         //Valida cupos: rechaza si alguna competencia elegida ya llego a su cupo maximo
@@ -438,10 +609,10 @@ class InscritoController extends commonPIAClass {
                 }     
             }            
 
-            //La inscripcion grupal (Grupo/relay) es una feature ortogonal a multicompetencia,
-            //no diseñada para interoperar con ella: si hay varias competencias marcadas, se omite.
+            //Las agrupaciones legacy por competencia se conservan; los grupos de evento se
+            //gestionan aparte y pueden incluir inscripciones multicompetencia.
             $grupo = null;
-            if ($idcompetenciasSeleccionadas === null) {
+            if (!$esGrupalEvento && (!$eventoSubmit || !$eventoSubmit->getInscripciongrupal()) && $idcompetenciasSeleccionadas === null) {
                 $grupo=new Grupo();
                 $grupo=$em->getRepository('FraterSoftPiaWebBundle:Grupo')->findOneBy(array(
                             'idcompetencia'=>$form->get('idcompetencia')->getData()->getId(),
@@ -465,8 +636,16 @@ class InscritoController extends commonPIAClass {
                     }
                 }
             }
+            if ($esGrupalEvento) {
+                $idcompetencia = 0;
+                if ($idgrupo === null) {
+                    $idgrupo = 'E' . $entity->getIdevento()->getId()
+                        . 'G' . substr(sha1(uniqid(mt_rand(), true)), 0, 16);
+                }
+            }
+            $esInscripcionGrupal = $esGrupalEvento || $grupo !== null;
 
-            if($entity->getIdevento()->getProceso()==1 && $grupo==null){
+            if($entity->getIdevento()->getProceso()==1 && !$esInscripcionGrupal){
                 
                 foreach($form->get('pagos')->getData() as $pago){
                     $pago->setFechahora(new \DateTime('now'));
@@ -487,13 +666,21 @@ class InscritoController extends commonPIAClass {
             $entity->setIdpia($competidor);
 
             if ($idcompetenciasSeleccionadas !== null) {
-                $totalMulticompetencia = $this->reconstruirInscritoCompetencias($entity, $idcompetenciasSeleccionadas, $request, $em);
-                foreach ($form->get('pagos')->getData() as $pagoMulti) {
-                    $pagoMulti->setPrecio($totalMulticompetencia);
+                $totalMulticompetencia = $this->reconstruirInscritoCompetencias(
+                    $entity,
+                    $idcompetenciasSeleccionadas,
+                    $request,
+                    $em,
+                    !$esGrupalEvento
+                );
+                if (!$esGrupalEvento) {
+                    foreach ($form->get('pagos')->getData() as $pagoMulti) {
+                        $pagoMulti->setPrecio($totalMulticompetencia);
+                    }
                 }
             }
 
-            if($grupo==null)
+            if(!$esInscripcionGrupal)
                 $entity->setStatus(1);
             else{
                 $entity->setStatus(3);
@@ -540,7 +727,7 @@ class InscritoController extends commonPIAClass {
             $this->notificarCupoMaximoCompetencias($entity, $competenciasInscritas, $em);
 
 
-            if($entity->getIdevento()->getProceso()==1 && $grupo==null){
+            if($entity->getIdevento()->getProceso()==1 && !$esInscripcionGrupal){
                 if(count($form->get('pagos')->getData())==1){
                     if ($form->get('pagos')[0]->getData()->getIdformapago()->getVerificable() == true) { //PAGOS CON TDC
                         //if ($form->get('pagos')->getData()->getTipo() <> 0) { //INSCRIPCIONES GRATIS
@@ -606,7 +793,7 @@ class InscritoController extends commonPIAClass {
                 }
             }
             else{ //Envia el correo si el proceso es tipo 2
-                if($grupo==null){
+                if(!$esInscripcionGrupal){
                     //En multicompetencia, idcompetencia/idcategoria del Inscrito quedan
                     //vacios; el detalle de precios por competencia ya viaja en
                     //entity.competencias, usado por el twig del correo.
@@ -637,16 +824,19 @@ class InscritoController extends commonPIAClass {
                         'idgrupo'=>$idgrupo,
                         'status'=>3,
                     ));                    
-                    if(count($integrantes)<$grupo->getIntegrantes())
+                    $integrantesRequeridos = $esGrupalEvento
+                        ? (int) $entity->getIdevento()->getIntegrantesgrupo()
+                        : (int) $grupo->getIntegrantes();
+                    if(count($integrantes)<$integrantesRequeridos)
                         return $this->redirect($this->generateUrl('inscrito_confirmaciongrupo', array(
                             'idevento' => $entity->getIdevento()->getId(),
-                            'idcompetencia' => $idcompetencia,
+                            'idcompetencia' => $esGrupalEvento ? 0 : $idcompetencia,
                             'idgrupo'=> $idgrupo,
                         )));
                     else
                         return $this->redirect($this->generateUrl('pago_newgrupo', array(
                             'idevento' => $entity->getIdevento()->getId(),
-                            'idcompetencia' => $idcompetencia,
+                            'idcompetencia' => $esGrupalEvento ? 0 : $idcompetencia,
                             'idgrupo'=> $idgrupo
                         )));
                 }
@@ -714,9 +904,10 @@ class InscritoController extends commonPIAClass {
      * especificos + el precio de evento UNA sola vez, y solo si alguna modalidad no tiene
      * precio propio (el precio de evento actua como tarifa base, no se cobra por modalidad).
      *
+     * @param bool $calcularPrecio False cuando el pago se define con una tarifa grupal de evento.
      * @return float El precio total.
      */
-    private function reconstruirInscritoCompetencias(Inscrito $entity, $competenciasSeleccionadas, Request $request, $em)
+    private function reconstruirInscritoCompetencias(Inscrito $entity, $competenciasSeleccionadas, Request $request, $em, $calcularPrecio=true)
     {
         //Elimina el detalle anterior (en el alta la coleccion viene vacia y no hace nada)
         foreach ($entity->getCompetencias() as $inscritoCompetenciaPrevia) {
@@ -741,7 +932,9 @@ class InscritoController extends commonPIAClass {
                     ? $em->getRepository('FraterSoftPiaWebBundle:Categoria')->find($idCategoriaComp)
                     : null;
 
-                $montoEspecifico = $this->buscarPrecioCompetenciaCategoria($comp->getId(), $idCategoriaComp, $idMoneda);
+                $montoEspecifico = $calcularPrecio
+                    ? $this->buscarPrecioCompetenciaCategoria($comp->getId(), $idCategoriaComp, $idMoneda)
+                    : 0;
 
                 $inscritoCompetencia = new InscritoCompetencia();
                 $inscritoCompetencia->setIdcompetencia($comp);
@@ -758,7 +951,7 @@ class InscritoController extends commonPIAClass {
             }
         }
 
-        if ($cantidad == 0) {
+        if (!$calcularPrecio || $cantidad == 0) {
             $precioTotal = 0;
         } else {
             $precioEvento = $this->buscarPrecioEvento($entity->getIdevento()->getId(), $idMoneda);
@@ -972,6 +1165,26 @@ class InscritoController extends commonPIAClass {
                         'tema' => $evento->getTema()
             ));
         }
+
+        $modoInscripcionInicial = null;
+        $esInscripcionGrupalInicial = false;
+        if ($evento->getInscripciongrupal()) {
+            $modoInscripcionSolicitado = $this->get('request')->query->get('modoinscripcion');
+            $opcionesInscripcion = array();
+            if ($evento->permiteInscripcionIndividual()) {
+                $opcionesInscripcion['individual'] = 'Individual';
+            }
+            if ($evento->permiteInscripcionGrupal()) {
+                $opcionesInscripcion['grupal'] = 'Grupal';
+            }
+            $modoInscripcionInicial = isset($opcionesInscripcion[$modoInscripcionSolicitado])
+                ? $modoInscripcionSolicitado
+                : (isset($opcionesInscripcion['individual']) ? 'individual' : 'grupal');
+            if ($idgrupo !== null) {
+                $modoInscripcionInicial = 'grupal';
+            }
+            $esInscripcionGrupalInicial = $modoInscripcionInicial === 'grupal';
+        }
         
         //Carga configuracion de Control Parental si el evento la tiene activa
         $controlParentalConfig = null;
@@ -1019,7 +1232,8 @@ class InscritoController extends commonPIAClass {
 
         //Si el evento tiene activo multicompetencia y hay mas de 1 competencia configurada,
         //el campo de competencia se muestra como checkboxes (seleccion multiple)
-        $multicompetenciaActivo = $evento->getMulticompetencia() && count($competencias) > 1;
+        $multicompetenciaActivo = $evento->getMulticompetencia()
+            && count($competencias) > 1;
 
         //Cantidad de categorias configuradas por competencia. En multicompetencia el selector
         //de categoria solo se muestra si la competencia tiene mas de una (ver new.html.twig).
@@ -1039,7 +1253,10 @@ class InscritoController extends commonPIAClass {
         $url = '';
 
         $default_moneda=null;
-        $arraymonedas=$this->MonedasEvento($em,$default_moneda,$evento);
+        $arraymonedas=null;
+        if (!$esInscripcionGrupalInicial || $entity !== null) {
+            $arraymonedas=$this->MonedasEvento($em,$default_moneda,$evento);
+        }
         
         if ($entity != null) { //Si el competidor esta inscrito
             if (is_null($entity[0]->getPagos()[0])){//Si la inscripcion no posee pago
@@ -1088,20 +1305,30 @@ class InscritoController extends commonPIAClass {
                         switch(true){
                             case $entity[0]->getIdgrupo()!=null && $entity[0]->getStatus()==3:
                                     $cantidad_integrantes=$em->getRepository('FraterSoftPiaWebBundle:Inscrito')->cantidadIntegrantesGrupo($entity[0]->getIdgrupo());
-                                    if($cantidad_integrantes>=$entity[0]->getIdcompetencia()->getGrupo()->getIntegrantes())
+                                    $integrantesRequeridos = $entity[0]->getIdevento()->getInscripciongrupal()
+                                        ? (int) $entity[0]->getIdevento()->getIntegrantesgrupo()
+                                        : (int) $entity[0]->getIdcompetencia()->getGrupo()->getIntegrantes();
+                                    if($cantidad_integrantes>=$integrantesRequeridos)
                                         return $this->redirect($this->generateUrl('pago_newgrupo', array(
                                             'idevento' => $idevento,
-                                            'idcompetencia' => $entity[0]->getIdcompetencia()->getId(),
+                                            'idcompetencia' => $entity[0]->getIdevento()->getInscripciongrupal()
+                                                ? 0
+                                                : $entity[0]->getIdcompetencia()->getId(),
                                             'idgrupo'=> $entity[0]->getIdgrupo(),
                                         )));                                        
                                     else
                                         return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
-                                            'url' => null,
+                                            'url' => $this->generateUrl('inscrito_cancelar_grupo', array(
+                                                'idevento' => $idevento,
+                                                'idgrupo' => $entity[0]->getIdgrupo(),
+                                            )),
                                             'texto' => 'El participante esta registrado en una inscripcion grupal sin finalizar,'
                                             . ' presione <b>Continuar</b> para finalizar con el proceso de inscripcion de dicho grupo o <b>Regresar</b> para anular el registro.',
                                             'urlcontinuar' => $this->generateUrl('inscrito_confirmaciongrupo', array(
                                                 'idevento' => $idevento,
-                                                'idcompetencia'=>$entity[0]->getIdcompetencia()->getId(),
+                                                'idcompetencia' => $entity[0]->getIdevento()->getInscripciongrupal()
+                                                    ? 0
+                                                    : $entity[0]->getIdcompetencia()->getId(),
                                                 'idgrupo'=>$entity[0]->getIdgrupo(),
                                             )),
                                         ));
@@ -1597,10 +1824,14 @@ class InscritoController extends commonPIAClass {
             return new response("No hay atributos criterios para este evento");
         }
 
+        if ($esInscripcionGrupalInicial && $form->has('pagos')) {
+            $form->remove('pagos');
+        }
+
         $arrayincrementos= array();
         $arrayrecargas=array();
         $formaspago=null;
-        if($evento->getProceso()==1){
+        if($evento->getProceso()==1 && !$esInscripcionGrupalInicial){
             $default_moneda=null;
             $arraymonedas=$this->MonedasEvento($em,$default_moneda,$entity->getIdevento());    
             if(is_null($arraymonedas)){
@@ -1678,7 +1909,7 @@ class InscritoController extends commonPIAClass {
                 'label' => 'Inscribir'
             ));
         }
-        else{
+        elseif($evento->getProceso()!=1){
             $form
                 ->add('submit', 'submit', array(
                     'attr' => ['class' => 'submit'],
@@ -1742,14 +1973,33 @@ class InscritoController extends commonPIAClass {
                 'idmoneda' => $credito->getIdmoneda(),
             ];
         }
-        $form
-            ->get('pagos')[0]
+        if ($evento->getInscripciongrupal()) {
+            if ($esInscripcionGrupalInicial) {
+                $modoInscripcionInicial = 'grupal';
+                $form->add('modoinscripcion', 'hidden', array(
+                    'mapped' => false,
+                    'data' => 'grupal',
+                ));
+            } else {
+                $form->add('modoinscripcion', 'hidden', array(
+                    'mapped' => false,
+                    'data' => $modoInscripcionInicial,
+                ));
+            }
+            if ($modoInscripcionInicial === 'grupal') {
+                $form->add('submit', 'submit', array('label' => 'Agregar'));
+            }
+        }
+        if ($form->has('pagos')) {
+            $form
+                ->get('pagos')[0]
                 ->add('message',null,array(
                     'mapped' => false,
                     'label'=>$message_credito,
                     'attr'=> array('style'=>'display:none'),
                 ))
-        ;
+            ;
+        }
 
                 
         return $this->render('FraterSoftPiaWebBundle:Inscrito:new.html.twig', array(
@@ -1768,6 +2018,8 @@ class InscritoController extends commonPIAClass {
             'controlParentalData' => $controlParentalData,
             'controlParentalConfig' => $controlParentalConfig,
             'multicompetenciaActivo' => $multicompetenciaActivo,
+            'modoInscripcionInicial' => $modoInscripcionInicial,
+            'modoInscripcionFijo' => $esInscripcionGrupalInicial,
             'competencias' => $competencias,
             'categoriasPorCompetencia' => $categoriasPorCompetencia
         ));
@@ -2527,6 +2779,29 @@ class InscritoController extends commonPIAClass {
         ));
     }
 
+    public function cancelargrupoAction($idevento, $idgrupo)
+    {
+        $em = $this->getDoctrine()->getManager();
+        $evento = $em->getRepository('FraterSoftPiaWebBundle:Evento')->find($idevento);
+        if (!$evento) {
+            throw $this->createNotFoundException('Unable to find Evento entity.');
+        }
+
+        $inscripciones = $em->getRepository('FraterSoftPiaWebBundle:Inscrito')->findBy(array(
+            'idevento' => $evento,
+            'idgrupo' => $idgrupo,
+            'status' => 3,
+        ));
+        foreach ($inscripciones as $inscripcion) {
+            $inscripcion->setStatus(commonPIAClass::ESTATUS_INSCRIPCION_ANULADA);
+        }
+        $em->flush();
+
+        return $this->redirect($this->generateUrl('competidor_find', array(
+            'idevento' => $idevento,
+        )));
+    }
+
     /**
      * Restaura una inscripcion anulada: cambia el status de 0 a 1.
      */
@@ -2660,9 +2935,13 @@ class InscritoController extends commonPIAClass {
         $idcompetencia = $this->get('request')->query->get('idcompetencia');
         $idcategoria = $this->get('request')->query->get('idcategoria');
         $idmoneda = $this->get('request')->query->get('idmoneda');
+        $grupal = $this->get('request')->query->get('grupal') === '1';
 
-        $precio = 0;
-        $precio = $this->buscarPrecio($idevento, $idcompetencia, $idcategoria,$idmoneda);
+        $precio = $grupal
+            ? $this->getDoctrine()->getManager()
+                ->getRepository('FraterSoftPiaWebBundle:Preciosevento')
+                ->BuscaPreciosEvento($idevento, $idmoneda, true)
+            : $this->buscarPrecio($idevento, $idcompetencia, $idcategoria,$idmoneda);
 
         if ($precio) {
             $precioselect->add($precio);
@@ -3241,6 +3520,11 @@ class InscritoController extends commonPIAClass {
 
         $conciliadas = $em->getRepository('FraterSoftPiaWebBundle:Inscrito')
                 ->listarAuditoriaAjax($idevento);        
+        $repository = $em->getRepository('FraterSoftPiaWebBundle:Inscrito');
+        $conciliadas = $this->agregarNumerosGrupo(
+            $conciliadas,
+            $repository->numerosPorGrupo($idevento)
+        );
 
         $jsonContent = $serializer->serialize(array(
             "recordsTotal"=> count($conciliadas),
