@@ -1012,6 +1012,9 @@
             });
 
             $("#formulario").validate();
+            {% if form.pagos is defined and form.pagos[0].precio is defined %}
+            $("#{{ form.pagos[0].precio.vars.id }}").rules("add", { required: true });
+            {% endif %}
 
             jQuery.validator.addMethod("fechaESP", function (value, element)
             {
