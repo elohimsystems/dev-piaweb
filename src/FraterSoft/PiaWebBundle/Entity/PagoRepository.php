@@ -14,7 +14,8 @@ class PagoRepository extends EntityRepository
             ->createQuery(
                 'UPDATE FraterSoftPiaWebBundle:Pago p'
                     . ' SET p.conciliado=TRUE, p.conciliadoel=\'' . $datestr . '\''
-                    . ' WHERE p.idinscrito IN (SELECT i.id FROM FraterSoftPiaWebBundle:Inscrito i '
+                    . ' WHERE p.id IN (SELECT pago.id FROM FraterSoftPiaWebBundle:Pago pago '
+                    . 'JOIN pago.inscritos i '
                     . ' WHERE i.secuencia IN (' . $ids . ') AND i.idevento=' . $idevento . ')'
             )
             ->getResult();
@@ -26,10 +27,9 @@ class PagoRepository extends EntityRepository
             ->createQuery(
                 'SELECT p,i FROM FraterSoftPiaWebBundle:Pago p '
                     . 'JOIN '
-                        . 'p.idinscrito i '
+                        . 'p.inscritos i '
                     . 'WHERE '
-                        . 'p.idinscrito=i '
-                        . 'and p.id=' . $id                   
+                        . 'p.id=' . $id
             )
             ->getArrayResult();
     } 

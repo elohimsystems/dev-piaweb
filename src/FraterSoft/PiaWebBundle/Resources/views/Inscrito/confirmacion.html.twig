@@ -39,6 +39,8 @@
 </style>
 {% endblock %} 
 {% block body -%}
+    <div class="pia-wrapper">
+        {{ include("FraterSoftPiaWebBundle:Default:_header.html.twig") }}
     <div class="container">
     <table id="tablaReporte" class="display compact">
         <tbody>          
@@ -92,5 +94,6 @@
         </button> 
     </a></p>
     </div>    
+    </div>
     </div>
 {% endblock %}

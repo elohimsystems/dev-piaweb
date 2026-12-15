@@ -1,4 +1,16 @@
 <script>
+    //Calcula el alto del dialogo de previsualizacion para un ancho fijo de 400,
+    //conservando la proporcion de la imagen (la imagen guardada no se modifica, solo la vista previa)
+    function tamanoDialogoImagen(ancho, alto){
+        var anchoFijo = 400;
+        var maxAlto = 350;
+        var altoEscalado = Math.round(alto * (anchoFijo / ancho));
+        if (altoEscalado > maxAlto) {
+            altoEscalado = maxAlto;
+        }
+        return {ancho: anchoFijo, alto: altoEscalado};
+    }
+
     //Abre una ventana de dialogo para cargar la imagen, ajustando el tamano del dialogo a la imagen cargada
     function cargar_imagen(input,image,maxAncho,maxAlto,tipo){
         var uuid = null;
@@ -11,18 +23,18 @@
             tipobase="jpg";
         else
             tipobase=tipo;
+        var img = document.getElementById(image.attr("id"));
+        var tamano = tamanoDialogoImagen(img.naturalWidth, img.naturalHeight);
         if(input.val()!=''){
             var rutamapa = input.val().split('/');
             uuid = rutamapa[0];
             file = rutamapa[1];
-            var img = document.getElementById(image.attr("id"));
-            $("#uploadimage").dialog({width: img.naturalWidth+59,height:img.naturalHeight+193});
         }
         else{
             uuid = null;
             file = null;
-            $("#uploadimage").dialog({width: 300,height:150});
         }
+        $("#uploadimage").dialog({width: 400,height:tamano.alto+193});
     
         var url="{{asset('bundles/fratersoftpiaweb/fine-uploader/')}}";
         var uploader = new qq.FineUploader({
@@ -110,7 +122,8 @@
                     $('#namefile_'+nombrecampo).val(name);
                     var img = new Image();
                     img.onload = function() {
-                        $("#uploadimage").dialog({width: this.width+59,height:this.height+193});
+                        var tamano = tamanoDialogoImagen(this.width, this.height);
+                        $("#uploadimage").dialog({width: 400,height:tamano.alto+193});
                     }
                     img.src = "{{asset('bundles/fratersoftpiaweb/fine-uploader/files/')}}" + uuid + '/' + name;
                 },
@@ -119,7 +132,12 @@
                     botoncargar[0].style.visibility = 'visible';
                     input.val('');
                     image.attr("src","{{asset('bundles/fratersoftpiaweb/images/sinimagen.png')}}");
-                    $("#uploadimage").dialog({width: 300,height:150});                    
+                    var imgvacia = new Image();
+                    imgvacia.onload = function() {
+                        var tamano = tamanoDialogoImagen(this.width, this.height);
+                        $("#uploadimage").dialog({width: 400,height:tamano.alto+193});
+                    }
+                    imgvacia.src = "{{asset('bundles/fratersoftpiaweb/images/sinimagen.png')}}";
                     $('#namefile_'+nombrecampo).val('');
                 }
             }
@@ -297,6 +315,14 @@
         var table;
         var configcols=[];
         configcols=getNamesColumsFromObject(arraydatos[0]);
+        var actionPosition = null;
+        if (actions && actions.length) {
+            actionPosition = parseInt(actions[0].posicion, 10);
+            if (isNaN(actionPosition) || actionPosition < 0 || actionPosition > configcols.length) {
+                actionPosition = configcols.length;
+            }
+            configcols.splice(actionPosition, 0, { data: null, defaultContent: "" });
+        }
         table = $('#'+nombretabla).DataTable({
             dom: 'rt',
             data: arraydatos,
@@ -308,9 +334,9 @@
             columnDefs:[
                 {"targets":0,"visible":false }, //debe ocultar la primera columnda que debe correpnder con el id del registro
                 { 
-                    "targets": (actions)?actions[0].posicion:null,  
-                    "title": (actions)?actions[0].titulo:null,
-                    "className":(actions)?actions[0].alineacion:null,
+                    "targets": actionPosition,
+                    "title": (actions && actions.length)?actions[0].titulo:null,
+                    "className":(actions && actions.length)?actions[0].alineacion:null,
                     "render": function ( data, type, row, meta ) {
                         console.log();
                         var html='';

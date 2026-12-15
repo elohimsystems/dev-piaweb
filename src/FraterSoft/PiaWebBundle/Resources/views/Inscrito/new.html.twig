@@ -11,6 +11,9 @@
         {% endfor %}
     </div>
 {% endblock %}
+{% block button_row %}
+    <div class="form-button-row">{{ form_widget(form) }}</div>
+{% endblock %}
     
 {#{%macro opeart(operador_art)%}
     {%if(operador_art=='>')%}>{%elseif(operador_art=='<')%}<{%elseif(operador_art=='>=')%}>={%elseif(operador_art=='<=')%}<={%elseif(operador_art=='==')%}=={%elseif(operador_art=='!=')%}!={%endif%}
@@ -76,8 +79,11 @@
         /******************************************************/
         /*Configura el estilo del formulario de inscripciones */
         /******************************************************/
-        #formulario > div:nth-child(1) {
-            display:none;
+        #formulario label[for="{{ form.idevento.vars.id }}"] {
+            display: none;
+        }
+        #formulario > div:has(> #{{ form.idpia.vars.id }}) > label {
+            display: none;
         }
         {#
         #formulario > div:nth-child(2):hover{
@@ -90,11 +96,15 @@
             font-weight: bold;
         } 
         #}
-        #formulario > div:nth-child(3){
+        #formulario > div:has(> #{{ form.idpia.vars.id }}){
             margin: 0px;
         }
-        #formulario > div:nth-child(3) > label{
-            display:none;
+        #formulario > div.form-button-row {
+            display: inline-block;
+            float: none;
+            width: 48%;
+            text-align: center;
+            vertical-align: top;
         }
         #formulario > div:nth-child(n+0) > label{
             width: 180px;
@@ -386,7 +396,7 @@
 {{ include('FraterSoftPiaWebBundle:Default:_poweredby.html.twig') }}
 </div>
 {% endblock %}
-{% set index_pago = form.pagos|length %}
+{% set index_pago = form.pagos is defined ? form.pagos|length : 0 %}
 {% block body -%}   
     <div class="pia-wrapper">
         <div id="application-header">
@@ -411,8 +421,8 @@
         </div>   
         {# {{dump(credito)}} #}
         {{ form_start(form,{'attr': {'id': 'formulario'}}) }}
+        <div>{{ form_widget(form.idevento) }}</div>
         {% if multicompetenciaActivo %}
-        {{ form_row(form.idevento) }}
         {{ form_errors(form.idpia) }}
         {{ form_widget(form.idpia) }}
         <div class="multicompetencia-campo">
@@ -502,6 +512,23 @@
         {% endfor %}      
         
         var precios=[];
+        {% if form.pagos is defined and form.pagos[0].idmoneda is defined %}
+        var selectorMonedaPago = "#{{ form.pagos[0].idmoneda.vars.id }} input[type='radio']:checked";
+        {% else %}
+        var selectorMonedaPago = null;
+        {% endif %}
+        function idMonedaPagoSeleccionada() {
+            return selectorMonedaPago ? $(selectorMonedaPago).val() : null;
+        }
+        {% if entity.idevento.inscripciongrupal %}
+        var selectorModoInscripcion = "input[name='{{ form.modoinscripcion.vars.full_name }}']";
+        var modoGrupalFijo = {{ idgrupo is not null ? 'true' : 'false' }};
+        var modoInscripcionInicial = {{ modoInscripcionInicial|json_encode|raw }};
+        function inscripcionGrupalSeleccionada() {
+            var modoSeleccionado = $(selectorModoInscripcion).val() || modoInscripcionInicial;
+            return modoGrupalFijo || modoSeleccionado === 'grupal';
+        }
+        {% endif %}
         function buscaCategorias() {
         {% if multicompetenciaActivo %}
             //En modo multicompetencia la categoria se carga por cada competencia marcada
@@ -545,15 +572,21 @@
                                     else
                                         {% if entity.idevento.proceso == 1 %}
                                         //console.log($("#formulario input[type='radio']:checked").val());
+                                        {% if entity.idevento.inscripciongrupal %}
+                                        if (!inscripcionGrupalSeleccionada()) {
+                                        {% endif %}
                                         buscaPrecio(
                                                 $('#{{ form.idevento.vars.id }}').val(),
                                                 $('#{{ form.idcompetencia.vars.id }}').val(),
                                                 datos[0].id,
                                                 $('#formulario'),
                                                 {{recargas|json_encode|raw}},
-                                                $("#formulario input[type='radio']:checked").val(),
+                                                idMonedaPagoSeleccionada(),
                                                 {{creditox|json_encode|raw}}
-                                        );    
+                                        );
+                                        {% if entity.idevento.inscripciongrupal %}
+                                        }
+                                        {% endif %}
                                         {% endif %}
                                     $.each(datos, function (key, value) {
                                         $('#{{ form.idcategoria.vars.id }}').append($('<option>', {
@@ -613,7 +646,13 @@
                     //se asigna la unica opcion y se cotiza
                     if (!mostrarSelector || datos.length == 1) {
                         $sel.val(datos[0].id);
+                        {% if entity.idevento.inscripciongrupal %}
+                        if (!inscripcionGrupalSeleccionada()) {
+                            buscaPrecioMulti(idComp, datos[0].id);
+                        }
+                        {% else %}
                         buscaPrecioMulti(idComp, datos[0].id);
+                        {% endif %}
                     }
                 },
                 error: function (jqXHR, textStatus, errorThrown) {
@@ -628,7 +667,7 @@
 
         //Carga el precio por evento para la moneda seleccionada
         function cargarPrecioEventoMulti() {
-            var idmon = $("#formulario input[type='radio']:checked").val();
+            var idmon = idMonedaPagoSeleccionada();
             if (!idmon) return;
             $.ajax({
                 type: "GET",
@@ -645,7 +684,7 @@
         //Busca el precio ESPECIFICO de UNA modalidad (de competencia o categoria; 0 si no
         //tiene precio propio y debe usar la tarifa base del evento).
         function buscaPrecioMulti(idComp, idCategoria) {
-            var idmon = $("#formulario input[type='radio']:checked").val();
+            var idmon = idMonedaPagoSeleccionada();
             if (!idmon) return;
             $.ajax({
                 type: "GET",
@@ -672,6 +711,9 @@
         //tarifa base del evento UNA sola vez (solo si alguna modalidad no tiene precio propio).
         //Sin modalidades marcadas se muestra la tarifa base del evento.
         function recalcularTotalMulticompetencia() {
+            {% if entity.idevento.inscripciongrupal %}
+            if (inscripcionGrupalSeleccionada()) return;
+            {% endif %}
             var $marcadas = $('#{{ form.idcompetencias.vars.id }} input[type=checkbox]:checked');
             var total = 0;
             if ($marcadas.length === 0) {
@@ -736,12 +778,12 @@
             });
 
             //Oculta el mensaje del credito si no existe el credito para el competidor
-            {% if creditox is null %}
+            {% if creditox is null and form.pagos is defined %}
                 $("#{{ form.pagos[0].message.vars.id }}").parent().hide()            
             {% endif %}
 
         
-            {% if idgrupo is not null and not multicompetenciaActivo %}
+            {% if idgrupo is not null and not multicompetenciaActivo and not entity.idevento.inscripciongrupal %}
             $('#{{form.idcompetencia.vars.id}}').val({{idcompetencia}});
             $('#{{form.idcompetencia.vars.id}}').prop("disabled",true);
             {% endif %}
@@ -755,7 +797,7 @@
 
             //Habilita el campo del banco justo antes de enviar el formulario
             $("form#formulario" ).submit(function( event ) {
-                {% if idgrupo is not null and not multicompetenciaActivo %}
+                {% if idgrupo is not null and not multicompetenciaActivo and not entity.idevento.inscripciongrupal %}
                 $('#{{form.idcompetencia.vars.id}}').removeAttr("disabled");
                 {% endif %}
                 {% if form.pagos is defined %}
@@ -793,15 +835,35 @@
             
             {% if not multicompetenciaActivo %}
             var competenciasgrupo={{competenciasgrupo|json_encode|raw}};
-            if($.inArray($("#{{ form.idcompetencia.vars.id }}").val(),competenciasgrupo)!=-1){
+            {% if entity.idevento.inscripciongrupal %}
+            function competenciaEsGrupal(idcompetencia) {
+                return inscripcionGrupalSeleccionada();
+            }
+            {% else %}
+            function competenciaEsGrupal(idcompetencia) {
+                return $.inArray(idcompetencia, competenciasgrupo) !== -1;
+            }
+            {% endif %}
+            if(competenciaEsGrupal($("#{{ form.idcompetencia.vars.id }}").val())){
+                {% if not entity.idevento.inscripciongrupal %}
                 $("#{{form.idcategoria.vars.id}}").prop("disabled", true);
+                {% endif %}
+                {% if form.pagos is defined %}
                 $("#{{form.pagos[0].precio.vars.id}}").prop("disabled", true);
                 $("#{{ form.pagos[0].precio.vars.id }}").attr('required',false);
                 {% for campopago in form.pagos[0] %}
                     $("#{{campopago.vars.id}}").prop("disabled", true);
                 {% endfor %}
-                {# $("#{{form.info.vars.id}}").parent().hide();  #}
+                $("#{{ form.pagos.vars.id }}").parent().hide();
+                {% endif %}
+                {% if entity.idevento.inscripciongrupal %}
+                $("#{{ form.idcategoria.vars.id }}").prop("disabled", false);
+                {% endif %}
                 $("#titulogrupos").show();
+                $("#{{ form.submit.vars.id }}").html('<span class="ui-button-text">Agregar</span>');
+                if ($("#{{ form.idcompetencia.vars.id }}").val()) {
+                    buscaCategorias();
+                }
             }
             else{
                 {% if form.idcategoria is defined and form.pagos is defined and entity.idevento.proceso == 1%}
@@ -810,30 +872,39 @@
                             $('#{{ form.idcategoria.vars.id }}').val()?$('#{{ form.idcategoria.vars.id }}').val():'',
                             $('#formulario'),
                             {{recargas|json_encode|raw}},
-                            $("#formulario input[type='radio']:checked").val(),
+                            idMonedaPagoSeleccionada(),
                             {{creditox|json_encode|raw}}
                 );
                 {% endif %}
             }
             //Recalcula la categoria si es cambiado la competencia
             $("#{{ form.idcompetencia.vars.id }}").change(function () {
-                if($.inArray($("#{{ form.idcompetencia.vars.id }}").val(),competenciasgrupo)!=-1){
+                if(competenciaEsGrupal($("#{{ form.idcompetencia.vars.id }}").val())){
+                    {% if not entity.idevento.inscripciongrupal %}
                     $("#{{form.idcategoria.vars.id}}").prop("disabled", true);
+                    {% endif %}
+                    {% if form.pagos is defined %}
                     $("#{{form.pagos[0].precio.vars.id}}").prop("disabled", true);
                     $("#{{ form.pagos[0].precio.vars.id }}").attr('required',false);
                     {% for campopago in form.pagos %}
                         $("#{{campopago.vars.id}}").prop("disabled", true);
                     {% endfor %}
-                    {#$("#{{form.idcategoria.vars.id}}").parent().hide();#}
-                    {#$("#{{form.precio.vars.id}}").parent().hide();  #}
-                    {#$("#{{form.pagos[0].vars.id}}").parent().hide();  #}
+                    $("#{{ form.pagos.vars.id }}").parent().hide();
                     $("#{{form.pagos[0].info.vars.id}}").parent().hide();
+                    {% endif %}
+                    {% if entity.idevento.inscripciongrupal %}
+                    $("#{{ form.idcategoria.vars.id }}").prop("disabled", false);
+                    {% endif %}
                     $("#titulogrupos").show();
                     $("#{{ form.submit.vars.id }}").html('<span class="ui-button-text">Agregar</span>');
+                    if ($("#{{ form.idcompetencia.vars.id }}").val()) {
+                        buscaCategorias();
+                    }
                 }
                 else{
                     $("#{{form.idcategoria.vars.id}}").parent().show();
                     $("#{{form.idcategoria.vars.id}}").removeAttr("disabled");
+                    {% if form.pagos is defined %}
                     $("#{{form.pagos[0].precio.vars.id}}").parent().show();
                     $("#{{form.pagos[0].precio.vars.id}}").removeAttr("disabled");
                     $("#{{form.pagos.vars.id}}").parent().show();
@@ -841,13 +912,40 @@
                         $("#{{campopago.vars.id}}").removeAttr("disabled");
                     {% endfor %}
                     $("#{{form.pagos[0].info.vars.id}}").parent().show();
+                    {% endif %}
                     $("#titulogrupos").hide();
                     if ($("#{{ form.idcompetencia.vars.id }}").val() != '') {
                         buscaCategorias();
                     }
+                    {% if not modoInscripcionFijo %}
                     $("#{{ form.submit.vars.id }}").html('<span class="ui-button-text">Inscribir</span>');
+                    {% endif %}
                 }
             });
+            {% endif %}
+
+            {% if multicompetenciaActivo and entity.idevento.inscripciongrupal %}
+            function actualizarModoInscripcionMulti() {
+                var esGrupo = inscripcionGrupalSeleccionada();
+                $("#titulogrupos").toggle(esGrupo);
+                $("#multicompetencia-total").toggle(!esGrupo);
+                {% if form.pagos is defined %}
+                $("#{{ form.pagos.vars.id }}").parent().toggle(!esGrupo);
+                $("#{{ form.pagos.vars.id }} :input").prop("disabled", esGrupo);
+                {% endif %}
+                $("#{{ form.submit.vars.id }}").html(
+                    esGrupo ? '<span class="ui-button-text">Agregar</span>' : '<span class="ui-button-text">Inscribir</span>'
+                );
+                if (!esGrupo) {
+                    cargarPrecioEventoMulti();
+                    $('#{{ form.idcompetencias.vars.id }} input[type=checkbox]:checked').each(function () {
+                        var idComp = $(this).val();
+                        buscaPrecioMulti(idComp, $('#idcategoria_select_' + idComp).val() || '');
+                    });
+                }
+            }
+            $(selectorModoInscripcion).change(actualizarModoInscripcionMulti);
+            actualizarModoInscripcionMulti();
             {% endif %}
 
             {% elseif entity.idevento.proceso == 2 %}
@@ -914,6 +1012,9 @@
             });
 
             $("#formulario").validate();
+            {% if form.pagos is defined and form.pagos[0].precio is defined %}
+            $("#{{ form.pagos[0].precio.vars.id }}").rules("add", { required: true });
+            {% endif %}
 
             jQuery.validator.addMethod("fechaESP", function (value, element)
             {
@@ -992,7 +1093,13 @@
             if ($(this).is(':checked')) {
                 //El selector de categoria se mantiene oculto hasta saber cuantas aplican:
                 //cargaCategoriasMulti() lo muestra solo si hay mas de una (evita el parpadeo)
+                {% if entity.idevento.inscripciongrupal %}
+                if (!inscripcionGrupalSeleccionada()) {
+                    buscaPrecioMulti(idComp, '');
+                }
+                {% else %}
                 buscaPrecioMulti(idComp, '');
+                {% endif %}
                 cargaCategoriasMulti(idComp);
             } else {
                 $('#multicompetencia-item-' + idComp).hide();
@@ -1003,7 +1110,13 @@
         });
         $(document).on('change', 'select[id^=idcategoria_select_]', function () {
             var idComp = $(this).attr('id').replace('idcategoria_select_', '');
+            {% if entity.idevento.inscripciongrupal %}
+            if (!inscripcionGrupalSeleccionada()) {
+                buscaPrecioMulti(idComp, $(this).val());
+            }
+            {% else %}
             buscaPrecioMulti(idComp, $(this).val());
+            {% endif %}
         });
         //Valida que se haya marcado al menos una modalidad antes de inscribir
         $("form#formulario").submit(function (event) {
@@ -1033,13 +1146,16 @@
 
         {% if form.idcategoria is defined and form.pagos is defined and entity.idevento.proceso == 1%}
         $("#{{ form.idcategoria.vars.id }}").change(function () {
+            {% if entity.idevento.inscripciongrupal %}
+            if (inscripcionGrupalSeleccionada()) return;
+            {% endif %}
             buscaPrecio(
                     $('#{{ form.idevento.vars.id }}').val(),
                     $('#{{ form.idcompetencia.vars.id }}').val(),
                     $('#{{ form.idcategoria.vars.id }}').val(),
                     $('#formulario'),
                     {{recargas|json_encode|raw}},
-                    $("#formulario input[type='radio']:checked").val(),
+                    idMonedaPagoSeleccionada(),
                     {{creditox|json_encode|raw}}
             );
         });   
@@ -1049,7 +1165,7 @@
         buscarFormasPago(
             $('#formulario'),
             {{entity.idevento.id}},
-            $("#formulario input[type='radio']:checked").val()
+            idMonedaPagoSeleccionada()
         );
         
         ocultaCamposPagoForm($('#formulario'));
@@ -1139,30 +1255,48 @@
             buscarFormasPago(
                 $('#formulario'),
                 {{entity.idevento.id}},
-                $("#formulario input[type='radio']:checked").val()
+                idMonedaPagoSeleccionada()
             );
             {% if multicompetenciaActivo %}
             //Recalcula el precio por evento y el de cada modalidad marcada para la nueva moneda
+            {% if entity.idevento.inscripciongrupal %}
+            if (!inscripcionGrupalSeleccionada()) {
+            {% endif %}
             cargarPrecioEventoMulti();
             $('#{{ form.idcompetencias.vars.id }} input[type=checkbox]:checked').each(function () {
                 var idComp = $(this).val();
                 buscaPrecioMulti(idComp, $('#idcategoria_select_' + idComp).val() || '');
             });
+            {% if entity.idevento.inscripciongrupal %}
+            }
+            {% endif %}
             {% else %}
+            {% if entity.idevento.inscripciongrupal %}
+            if (!inscripcionGrupalSeleccionada()) {
+            {% endif %}
             buscaPrecio({{entity.idevento.id}},
                 $('#{{ form.idcompetencia.vars.id }}').val(),
                 $('#{{ form.idcategoria.vars.id }}').val(),
                 $('#formulario'),
                 {{recargas|json_encode|raw}},
-                $("#formulario input[type='radio']:checked").val(),
+                idMonedaPagoSeleccionada(),
                 {{creditox|json_encode|raw}}
             );
+            {% if entity.idevento.inscripciongrupal %}
+            }
+            {% endif %}
             {% endif %}
         });
 
         {% if multicompetenciaActivo %}
         //Al cargar la pagina muestra el precio por evento para la moneda seleccionada
+        {% if entity.idevento.inscripciongrupal %}
+        if (!inscripcionGrupalSeleccionada()) {
+        {% endif %}
         cargarPrecioEventoMulti();
+        {% if entity.idevento.inscripciongrupal %}
+        }
+        {% endif %}
         {% endif %}
 
     });

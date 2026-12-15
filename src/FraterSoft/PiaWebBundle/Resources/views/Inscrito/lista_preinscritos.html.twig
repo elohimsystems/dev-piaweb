@@ -24,6 +24,9 @@
                 ajax: url,    
                 columns: [
                     { title: "Sec.", data: "secuencia",visible:true },
+                    {% if atributos[0].idevento.inscripciongrupal %}
+                    { title: "Grupo", data: "numerogrupo", defaultContent: "" },
+                    {% endif %}
                     { title: {{ (titulocompetencias|default('Competencia'))|json_encode|raw }}, data: "idcompetencia", defaultContent: "", render: function(data){return data==null?"":data.descripcion;} },
                     { title: "Forma Pago", data: "pagos[0].idformapago.nombre"},
                     { title: "Precio", data: "pagos[0].precio" },
@@ -191,7 +194,7 @@
                 'select': {
                     style: 'os',    
                     rows: "%d filas marcadas",
-                    selector: 'td:nth-child(1),td:nth-child(2),td:nth-child(3),td:nth-child(4),td:nth-child(5),td:nth-child(6),td:nth-child(7),td:nth-child(8),td:nth-child(9),td:nth-child(10)'
+                    selector: 'td:nth-child(1),td:nth-child(2),td:nth-child(3),td:nth-child(4),td:nth-child(5),td:nth-child(6),td:nth-child(7),td:nth-child(8),td:nth-child(9),td:nth-child(10),td:nth-child(11)'
                               
                 },
                 "language": {

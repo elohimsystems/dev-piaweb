@@ -578,7 +578,7 @@ class commonPIAClass extends Controller
         ));
     }
     
-    public function addFormasPago($formulario,$evento,$idmoneda=null){
+    public function addFormasPago($formulario,$evento,$idmoneda=null,$mapped=true){
         //Agrega las formas de pago del evento
         $em = $this->getDoctrine()->getManager();
         $formasdepagoarray = array();
@@ -597,6 +597,7 @@ class commonPIAClass extends Controller
                             'choices' => $formasdepagoarray,
                             'required' => true,
                             'empty_value' => 'Seleccione Forma de Pago',
+                            'mapped' => $mapped,
                 ));
             else
                 $formulario
@@ -605,6 +606,7 @@ class commonPIAClass extends Controller
                             'choices' => $formasdepagoarray,
                             'required' => true,
                             'empty_value' => 'Seleccione Forma de Pago',
+                            'mapped' => $mapped,
                 ));
             return($formasdepago);
         }

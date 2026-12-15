@@ -53,30 +53,65 @@ class PrecioseventoRepository extends EntityRepository {
         return null;
     }
     
-    public function BuscaPreciosEvento($idevento,$idmoneda=null){
-        $filtromoneda=  is_null($idmoneda)?"":" and p.idmoneda=" . $idmoneda;
-        $precios = $this->getEntityManager()
-            ->createQuery(
-                    "select p.cantidad, p.precio, p.hasta, p.imagen, p.texto, COALESCE(m.codigolocal, p.moneda) as moneda "
-                    . "from FraterSoftPiaWebBundle:Preciosevento p "
-                    . "left join p.idmoneda m "
-                    . "where p.idevento = " . $idevento . $filtromoneda
-                    . " order by p.precio"
-            )
-            ->getResult();        
+    public function BuscaPreciosEvento($idevento,$idmoneda=null,$grupal=false){
+        $filtromoneda = is_null($idmoneda) ? '' : ' AND p.idmoneda = :idmoneda';
+        $monedaCodigo = null;
+        if ($grupal && !is_null($idmoneda)) {
+            $em = $this->getEntityManager();
+            $moneda = $em->getRepository('FraterSoftPiaWebBundle:Moneda')->find($idmoneda);
+            $evento = $em->getRepository('FraterSoftPiaWebBundle:Evento')->find($idevento);
+            $monedaPredeterminada = $evento && $evento->getIdorganizador()
+                ? $evento->getIdorganizador()->getIdmoneda()
+                : null;
+            $esMonedaPredeterminada = $monedaPredeterminada
+                && (string) $monedaPredeterminada->getId() === (string) $idmoneda;
+            $monedaCodigo = $moneda ? $moneda->getCodigolocal() : null;
+
+            if ($monedaCodigo || $esMonedaPredeterminada) {
+                $condicionesMoneda = array();
+                if ($monedaCodigo) {
+                    $condicionesMoneda[] = 'p.moneda = :monedaCodigo';
+                }
+                if ($esMonedaPredeterminada) {
+                    $condicionesMoneda[] = 'p.moneda IS NULL';
+                }
+                $filtromoneda = ' AND (p.idmoneda = :idmoneda OR (p.idmoneda IS NULL AND ('
+                    . implode(' OR ', $condicionesMoneda) . ')))';
+            }
+        }
+        $filtrogrupal = $grupal
+            ? ' AND p.grupal = TRUE'
+            : ' AND (p.grupal = FALSE OR p.grupal IS NULL)';
+        $sql = 'SELECT p.cantidad, p.precio, p.hasta, p.imagen, p.texto, p.grupal, '
+            . 'COALESCE(m.codigolocal, p.moneda) AS moneda '
+            . 'FROM piaaccess.tmprecioseventos p '
+            . 'LEFT JOIN piaaccess.tmmonedas m ON m.id = p.idmoneda '
+            . 'WHERE p.idevento = :idevento' . $filtromoneda . $filtrogrupal
+            . ' ORDER BY p.precio';
+        $statement = $this->getEntityManager()->getConnection()->prepare($sql);
+        $statement->bindValue('idevento', $idevento);
+        if (!is_null($idmoneda)) {
+            $statement->bindValue('idmoneda', $idmoneda);
+        }
+        if (!is_null($monedaCodigo)) {
+            $statement->bindValue('monedaCodigo', $monedaCodigo);
+        }
+        $statement->execute();
+        $precios = $statement->fetchAll();
+        foreach ($precios as &$precio) {
+            if (!is_null($precio['hasta'])) {
+                $precio['hasta'] = new \DateTime($precio['hasta']);
+            }
+            $precio['grupal'] = in_array($precio['grupal'], array(true, 1, '1', 't', 'true'), true);
+        }
+        unset($precio);
         $preciosselect = new ArrayCollection();
         $imagenanterior = "vacio";    
         foreach($precios as $precio){
             switch(true){
                 //Solo cantidad configurada
                 case !is_null($precio['cantidad']) && is_null($precio['hasta']) && is_null($precio['imagen']):
-                    $inscritos = $this->getEntityManager()
-                        ->createQuery(
-                            "select count(i.id) as inscritos from FraterSoftPiaWebBundle:Inscrito i "
-                            . "where i.idevento=" . $idevento . " and i.precio = " . $precio['precio']
-                        )
-                    ->getResult();
-                    if($precio['cantidad']>$inscritos[0]['inscritos']){
+                    if($precio['cantidad'] > $this->cantidadParaPrecio($idevento, $precio['precio'], $grupal)){
                         $preciosselect->add($precio);
                         break 2;
                     }
@@ -94,13 +129,8 @@ class PrecioseventoRepository extends EntityRepository {
                     break;
                 //Cantidad y fecha configurada
                 case !is_null($precio['cantidad']) && !is_null($precio['hasta']) && is_null($precio['imagen']):
-                    $inscritos = $this->getEntityManager()
-                        ->createQuery(
-                            "select count(i.id) as inscritos from FraterSoftPiaWebBundle:Inscrito i "
-                            . "where i.idevento=" . $idevento . " and i.precio = " . $precio['precio']
-                        )
-                    ->getResult();       
-                    if($precio['cantidad'] > $inscritos[0]['inscritos'] && $precio['hasta'] >= new \DateTime('now')){
+                    if($precio['cantidad'] > $this->cantidadParaPrecio($idevento, $precio['precio'], $grupal)
+                            && $precio['hasta'] >= new \DateTime('now')){
                         $preciosselect->add($precio);
                         break 2;
                     }
@@ -114,13 +144,7 @@ class PrecioseventoRepository extends EntityRepository {
                     break;
                 //Cantidad e imagen configurada. 
                 case !is_null($precio['cantidad']) && is_null($precio['hasta']) && !is_null($precio['imagen']):
-                    $inscritos = $this->getEntityManager()
-                        ->createQuery(
-                            "select count(i.id) as inscritos from FraterSoftPiaWebBundle:Inscrito i "
-                            . "where i.idevento=" . $idevento . " and i.precio = " . $precio['precio']
-                        )
-                    ->getResult(); 
-                    if($precio['cantidad'] > $inscritos[0]['inscritos']){
+                    if($precio['cantidad'] > $this->cantidadParaPrecio($idevento, $precio['precio'], $grupal)){
                         if($precio['imagen']!=$imagenanterior){
                             $preciosselect->add($precio);
                             $imagenanterior = $precio['imagen'];
@@ -129,13 +153,8 @@ class PrecioseventoRepository extends EntityRepository {
                     break;
                 //Todos configurados configurados
                 case !is_null($precio['cantidad']) && !is_null($precio['hasta']) && !is_null($precio['imagen']):
-                    $inscritos = $this->getEntityManager()
-                        ->createQuery(
-                            "select count(i.id) as inscritos from FraterSoftPiaWebBundle:Inscrito i "
-                            . "where i.idevento=" . $idevento . " and i.precio = " . $precio['precio']
-                        )
-                    ->getResult();       
-                    if($precio['cantidad'] > $inscritos[0]['inscritos'] && $precio['hasta'] >= new \DateTime('now')){
+                    if($precio['cantidad'] > $this->cantidadParaPrecio($idevento, $precio['precio'], $grupal)
+                            && $precio['hasta'] >= new \DateTime('now')){
                         $preciosselect->add($precio);
                         break 2;
                     }
@@ -149,17 +168,34 @@ class PrecioseventoRepository extends EntityRepository {
         return($preciosselect);
     }
 
+    private function cantidadParaPrecio($idevento, $precio, $grupal)
+    {
+        $query = $this->getEntityManager()->createQuery(
+            $grupal
+                ? 'SELECT COUNT(DISTINCT i.idgrupo) FROM FraterSoftPiaWebBundle:Inscrito i '
+                    . 'WHERE i.idevento = :idevento AND i.idgrupo IS NOT NULL AND i.status = 1'
+                : 'SELECT COUNT(i.id) FROM FraterSoftPiaWebBundle:Inscrito i '
+                    . 'WHERE i.idevento = :idevento AND i.precio = :precio'
+        )->setParameter('idevento', $idevento);
+
+        if (!$grupal) {
+            $query->setParameter('precio', $precio);
+        }
+
+        return (int) $query->getSingleScalarResult();
+    }
+
     public function arrayPreciosEvento($idevento)
     {
         $query = $this->getEntityManager()
             ->createQuery(
-                'SELECT pe.id,e.id as idevento,pe.precio,pe.cantidad,pe.hasta,pe.prioridad,pe.texto,pe.imagen,m.id as idmoneda,m.codigolocal as moneda '
-                    . 'FROM FraterSoftPiaWebBundle:Preciosevento pe ' 
-                    . 'JOIN pe.idevento e '                  
+                'SELECT pe.id,e.id as idevento,pe.precio,pe.cantidad,pe.hasta,pe.prioridad,pe.texto,pe.imagen,pe.grupal,m.id as idmoneda,m.codigolocal as moneda '
+                    . 'FROM FraterSoftPiaWebBundle:Preciosevento pe '
+                    . 'JOIN pe.idevento e '
                     . 'LEFT JOIN pe.idmoneda m '
-                    . 'WHERE pe.idevento =' . $idevento 
+                    . 'WHERE pe.idevento =' . $idevento
             );
-         return $query->getResult();
+        return $query->getResult();
     }          
     
 }

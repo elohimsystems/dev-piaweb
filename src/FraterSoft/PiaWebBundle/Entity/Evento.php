@@ -9,6 +9,10 @@ use Doctrine\ORM\Mapping as ORM;
  */
 class Evento
 {
+    const TARIFAS_INDIVIDUALES = 'individuales';
+    const TARIFAS_GRUPALES = 'grupales';
+    const TARIFAS_AMBAS = 'ambas';
+
     /**
      * @var integer
      */
@@ -228,6 +232,21 @@ class Evento
      * @var boolean
      */
     private $multicompetencia;
+
+    /**
+     * @var string
+     */
+    private $modalidadtarifas = self::TARIFAS_INDIVIDUALES;
+
+    /**
+     * @var boolean
+     */
+    private $inscripciongrupal = false;
+
+    /**
+     * @var integer
+     */
+    private $integrantesgrupo;
 
     /**
      * @var string
@@ -1354,6 +1373,106 @@ class Evento
     public function getMulticompetencia()
     {
         return $this->multicompetencia;
+    }
+
+    /**
+     * Set modalidadtarifas
+     *
+     * @param string $modalidadtarifas
+     * @return Evento
+     */
+    public function setModalidadtarifas($modalidadtarifas)
+    {
+        $modalidadesPermitidas = array(
+            self::TARIFAS_INDIVIDUALES,
+            self::TARIFAS_GRUPALES,
+            self::TARIFAS_AMBAS,
+        );
+        if (!in_array($modalidadtarifas, $modalidadesPermitidas, true)) {
+            throw new \InvalidArgumentException('La modalidad de tarifas del evento no es válida.');
+        }
+
+        $this->modalidadtarifas = $modalidadtarifas;
+        $this->inscripciongrupal = in_array($modalidadtarifas, array(
+            self::TARIFAS_GRUPALES,
+            self::TARIFAS_AMBAS,
+        ), true);
+
+        return $this;
+    }
+
+    /**
+     * Get modalidadtarifas
+     *
+     * @return string
+     */
+    public function getModalidadtarifas()
+    {
+        return $this->modalidadtarifas;
+    }
+
+    public function permiteInscripcionGrupal()
+    {
+        return in_array($this->modalidadtarifas, array(
+            self::TARIFAS_GRUPALES,
+            self::TARIFAS_AMBAS,
+        ), true);
+    }
+
+    public function permiteInscripcionIndividual()
+    {
+        return in_array($this->modalidadtarifas, array(
+            self::TARIFAS_INDIVIDUALES,
+            self::TARIFAS_AMBAS,
+        ), true);
+    }
+
+    /**
+     * Compatibility accessor for existing registration flows and templates.
+     *
+     * @return boolean
+     */
+    public function getInscripciongrupal()
+    {
+        return $this->permiteInscripcionGrupal();
+    }
+
+    /**
+     * Compatibility setter for callers that still enable or disable group rates.
+     *
+     * @param boolean $inscripciongrupal
+     * @return Evento
+     */
+    public function setInscripciongrupal($inscripciongrupal)
+    {
+        $this->setModalidadtarifas($inscripciongrupal
+            ? self::TARIFAS_AMBAS
+            : self::TARIFAS_INDIVIDUALES);
+
+        return $this;
+    }
+
+    /**
+     * Set integrantesgrupo
+     *
+     * @param integer $integrantesgrupo
+     * @return Evento
+     */
+    public function setIntegrantesgrupo($integrantesgrupo)
+    {
+        $this->integrantesgrupo = $integrantesgrupo;
+
+        return $this;
+    }
+
+    /**
+     * Get integrantesgrupo
+     *
+     * @return integer
+     */
+    public function getIntegrantesgrupo()
+    {
+        return $this->integrantesgrupo;
     }
 
     /**

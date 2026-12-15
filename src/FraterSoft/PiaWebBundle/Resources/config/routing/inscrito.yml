@@ -62,6 +62,10 @@ inscrito_confirmaciongrupo:
     pattern:  /{idevento}/{idcompetencia}/{idgrupo}/confirmaciongrupo
     defaults: { _controller: "FraterSoftPiaWebBundle:Inscrito:confirmaciongrupo" }
 
+inscrito_cancelar_grupo:
+    pattern:  /cancelargrupo/{idevento}/{idgrupo}
+    defaults: { _controller: "FraterSoftPiaWebBundle:Inscrito:cancelargrupo" }
+
 inscrito_new:
     pattern:  /new/{idevento}/{idcompetidor}/{iddocumento}/{idcompetencia}/{idgrupo}
     defaults: { _controller: "FraterSoftPiaWebBundle:Inscrito:new",idcompetencia:null,idgrupo:null }

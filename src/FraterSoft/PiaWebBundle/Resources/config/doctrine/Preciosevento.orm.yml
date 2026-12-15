@@ -53,6 +53,11 @@ FraterSoft\PiaWebBundle\Entity\Preciosevento:
             nullable: true
             length: 5
             fixed: false
+        grupal:
+            type: boolean
+            nullable: false
+            comment: 'Indica si el precio es una tarifa total para un grupo'
+            default: false
     manyToOne:
         idevento:
             targetEntity: Evento

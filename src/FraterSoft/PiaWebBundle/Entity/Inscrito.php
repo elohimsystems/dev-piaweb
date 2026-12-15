@@ -299,6 +299,11 @@ class Inscrito
     public function setIdpago(\FraterSoft\PiaWebBundle\Entity\Pago $idpago = null)
     {
         $this->idpago = $idpago;
+
+        if ($idpago !== null) {
+            $idpago->addInscrito($this);
+        }
+
         return $this;
     }
 
@@ -309,6 +314,14 @@ class Inscrito
      */
     public function getIdpago()
     {
+        if ($this->idpago !== null) {
+            return $this->idpago;
+        }
+
+        if ($this->pagos && !$this->pagos->isEmpty()) {
+            return $this->pagos->first();
+        }
+
         return $this->idpago;
     }
 
@@ -476,7 +489,13 @@ class Inscrito
      */
     public function addPago(\FraterSoft\PiaWebBundle\Entity\Pago $pagos)
     {
-        $this->pagos[] = $pagos;
+        if (!$this->pagos->contains($pagos)) {
+            $this->pagos[] = $pagos;
+        }
+
+        if (!$pagos->getInscritos()->contains($this)) {
+            $pagos->getInscritos()->add($this);
+        }
 
         return $this;
     }
@@ -489,6 +508,7 @@ class Inscrito
     public function removePago(\FraterSoft\PiaWebBundle\Entity\Pago $pagos)
     {
         $this->pagos->removeElement($pagos);
+        $pagos->getInscritos()->removeElement($this);
     }
 
     /**

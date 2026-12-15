@@ -98,6 +98,9 @@ class EventoController extends commonPIAClass
 
         if ($form->isValid()) {
             $em = $this->getDoctrine()->getManager();
+            if ($entity->getLogo()) {
+                $this->redimensionarLogo($entity->getLogo());
+            }
             $em->persist($entity);
             $em->flush();
 
@@ -247,12 +250,17 @@ class EventoController extends commonPIAClass
             }
         }
 
+        $logoAnterior = $entity->getLogo();
+
         $editForm = $this->createEditForm($entity);
         $editForm->handleRequest($request);
 
         $request = $this->getRequest();
-        $referer = $request->headers->get('referer');         
+        $referer = $request->headers->get('referer');
         if ($editForm->isValid()) {
+            if ($entity->getLogo() && $entity->getLogo() !== $logoAnterior) {
+                $this->redimensionarLogo($entity->getLogo());
+            }
             $em->flush();
             return $this->render('FraterSoftPiaWebBundle:Default:mensaje.html.twig', array(
                         'url' => $referer,
@@ -296,6 +304,97 @@ class EventoController extends commonPIAClass
         }
 
         return $this->redirect($this->generateUrl('evento'));
+    }
+
+    /**
+     * Redimensiona el logo del evento (subido previamente via fine-uploader) a exactamente 300x300.
+     * Si la imagen no es cuadrada, se escala para cubrir el cuadro de 300x300 y se recorta
+     * (centrado) el sobrante, en vez de deformarla o dejarla mas chica en un eje.
+     *
+     * @param string $logo Ruta relativa "uuid/nombrearchivo" dentro de fine-uploader/files
+     */
+    private function redimensionarLogo($logo)
+    {
+        $ancho_objetivo = 300;
+        $alto_objetivo = 300;
+
+        $ruta = $this->get('kernel')->getRootDir() . '/../web/bundles/fratersoftpiaweb/fine-uploader/files/' . $logo;
+
+        if (!is_file($ruta)) {
+            return;
+        }
+
+        $info = @getimagesize($ruta);
+        if (!$info) {
+            return;
+        }
+
+        list($anchoOriginal, $altoOriginal, $tipo) = $info;
+
+        if ($anchoOriginal == $ancho_objetivo && $altoOriginal == $alto_objetivo) {
+            return;
+        }
+
+        switch ($tipo) {
+            case IMAGETYPE_JPEG:
+                $origen = @imagecreatefromjpeg($ruta);
+                break;
+            case IMAGETYPE_PNG:
+                $origen = @imagecreatefrompng($ruta);
+                break;
+            case IMAGETYPE_GIF:
+                $origen = @imagecreatefromgif($ruta);
+                break;
+            default:
+                return;
+        }
+
+        if (!$origen) {
+            return;
+        }
+
+        // Escala para cubrir el cuadro de 300x300 (el eje mas corto queda exacto, el otro sobra)
+        $escala = max($ancho_objetivo / $anchoOriginal, $alto_objetivo / $altoOriginal);
+        $anchoEscalado = (int) round($anchoOriginal * $escala);
+        $altoEscalado = (int) round($altoOriginal * $escala);
+
+        $escalado = imagecreatetruecolor($anchoEscalado, $altoEscalado);
+        if ($tipo == IMAGETYPE_PNG || $tipo == IMAGETYPE_GIF) {
+            imagealphablending($escalado, false);
+            imagesavealpha($escalado, true);
+            $transparente = imagecolorallocatealpha($escalado, 0, 0, 0, 127);
+            imagefilledrectangle($escalado, 0, 0, $anchoEscalado, $altoEscalado, $transparente);
+        }
+        imagecopyresampled($escalado, $origen, 0, 0, 0, 0, $anchoEscalado, $altoEscalado, $anchoOriginal, $altoOriginal);
+
+        // Recorta el sobrante centrado para dejar exactamente 300x300
+        $recorteX = (int) round(($anchoEscalado - $ancho_objetivo) / 2);
+        $recorteY = (int) round(($altoEscalado - $alto_objetivo) / 2);
+
+        $destino = imagecreatetruecolor($ancho_objetivo, $alto_objetivo);
+        if ($tipo == IMAGETYPE_PNG || $tipo == IMAGETYPE_GIF) {
+            imagealphablending($destino, false);
+            imagesavealpha($destino, true);
+            $transparente = imagecolorallocatealpha($destino, 0, 0, 0, 127);
+            imagefilledrectangle($destino, 0, 0, $ancho_objetivo, $alto_objetivo, $transparente);
+        }
+        imagecopy($destino, $escalado, 0, 0, $recorteX, $recorteY, $ancho_objetivo, $alto_objetivo);
+
+        switch ($tipo) {
+            case IMAGETYPE_JPEG:
+                imagejpeg($destino, $ruta, 90);
+                break;
+            case IMAGETYPE_PNG:
+                imagepng($destino, $ruta);
+                break;
+            case IMAGETYPE_GIF:
+                imagegif($destino, $ruta);
+                break;
+        }
+
+        imagedestroy($origen);
+        imagedestroy($escalado);
+        imagedestroy($destino);
     }
 
     /**

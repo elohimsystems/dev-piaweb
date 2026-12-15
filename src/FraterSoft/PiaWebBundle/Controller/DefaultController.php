@@ -361,10 +361,22 @@ class DefaultController extends commonPIAClass
         $cardsIdx = array();
 
         foreach ($preciosEvento as $pe) {
+            if ($pe->getGrupal() && !$evento->permiteInscripcionGrupal()) {
+                continue;
+            }
+
             $moneda = $pe->getIdmoneda();
-            if (!$moneda) continue;
-            $cod = $moneda->getCodigolocal();
-            $nom = $moneda->getNombre();
+            $cod = $moneda && $moneda->getCodigolocal()
+                ? $moneda->getCodigolocal()
+                : $pe->getMoneda();
+            $nom = $moneda && $moneda->getNombre()
+                ? $moneda->getNombre()
+                : $cod;
+            if (!$cod && $organizador && $organizador->getIdmoneda()) {
+                $monedaPredeterminada = $organizador->getIdmoneda();
+                $cod = $monedaPredeterminada->getCodigolocal();
+                $nom = $monedaPredeterminada->getNombre();
+            }
             if (!$cod) continue;
             if (!isset($cardsIdx[$cod])) {
                 $cardsIdx[$cod] = count($cards);
@@ -372,6 +384,7 @@ class DefaultController extends commonPIAClass
                     'monedaCodigo' => $cod,
                     'monedaNombre' => $nom,
                     'prices' => array(),
+                    'groupPrices' => array(),
                     'formaspagos' => array(),
                     'competencias' => array(),
                     'categorias' => array(),
@@ -379,7 +392,8 @@ class DefaultController extends commonPIAClass
             }
             $idx = $cardsIdx[$cod];
             $cards[$idx]['monedaNombre'] = $nom;
-            $cards[$idx]['prices'][] = array(
+            $tipoPrecio = $pe->getGrupal() ? 'groupPrices' : 'prices';
+            $cards[$idx][$tipoPrecio][] = array(
                 'texto' => $pe->getTexto(),
                 'precio' => $pe->getPrecio(),
                 'hasta' => $pe->getHasta(),
@@ -396,6 +410,7 @@ class DefaultController extends commonPIAClass
                     'monedaCodigo' => $cod,
                     'monedaNombre' => isset($pc['monedaNombre']) ? $pc['monedaNombre'] : $cod,
                     'prices' => array(),
+                    'groupPrices' => array(),
                     'formaspagos' => array(),
                     'competencias' => array(),
                     'categorias' => array(),
@@ -425,6 +440,7 @@ class DefaultController extends commonPIAClass
                     'monedaCodigo' => $cod,
                     'monedaNombre' => isset($pc['monedaNombre']) ? $pc['monedaNombre'] : $cod,
                     'prices' => array(),
+                    'groupPrices' => array(),
                     'formaspagos' => array(),
                     'competencias' => array(),
                     'categorias' => array(),
@@ -463,6 +479,7 @@ class DefaultController extends commonPIAClass
                             'monedaCodigo' => $cod,
                             'monedaNombre' => $fp->getIdmoneda()->getNombre(),
                             'prices' => array(),
+                            'groupPrices' => array(),
                             'formaspagos' => array(),
                             'competencias' => array(),
                             'categorias' => array(),

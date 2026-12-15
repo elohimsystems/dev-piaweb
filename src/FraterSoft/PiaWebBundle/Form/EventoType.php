@@ -4,6 +4,9 @@ namespace FraterSoft\PiaWebBundle\Form;
 
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolverInterface;
 
 class EventoType extends AbstractType
@@ -135,6 +138,20 @@ class EventoType extends AbstractType
                 'required' => false,
                 'attr' => array('title' => 'Permite que el competidor se inscriba en varias Modalidades/Competencias en un solo registro'),
             ))
+            ->add('modalidadtarifas', 'choice', array(
+                'label' => 'Modalidad de tarifas',
+                'choices' => array(
+                    \FraterSoft\PiaWebBundle\Entity\Evento::TARIFAS_GRUPALES => 'Tarifas Grupales',
+                    \FraterSoft\PiaWebBundle\Entity\Evento::TARIFAS_INDIVIDUALES => 'Tarifas Individuales',
+                    \FraterSoft\PiaWebBundle\Entity\Evento::TARIFAS_AMBAS => 'Ambas',
+                ),
+                'required' => true,
+            ))
+            ->add('integrantesgrupo', 'integer', array(
+                'label' => 'Miembros por grupo',
+                'required' => false,
+                'attr' => array('min' => 2),
+            ))
             ->add('titulocompetencias', null, array(
                 'label'=>'Titulo de Competencias',
                 'required' => false,
@@ -155,6 +172,16 @@ class EventoType extends AbstractType
                 'required' => true,
             ))
         ;
+
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event) {
+            $evento = $event->getData();
+            if ($evento && $evento->permiteInscripcionGrupal()
+                    && (int) $evento->getIntegrantesgrupo() < 2) {
+                $event->getForm()->get('integrantesgrupo')->addError(new FormError(
+                    'Indique al menos 2 miembros para habilitar las inscripciones grupales.'
+                ));
+            }
+        });
     }
     
     /**

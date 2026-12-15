@@ -161,7 +161,7 @@
 
                 {% if card.prices is not empty %}
                 <div style="margin-bottom: 10px;">
-                    <div style="font-size: 13px; font-weight: bold; color: #555; margin-bottom: 6px; text-transform: uppercase;">Precios del Evento</div>
+                    <div style="font-size: 13px; font-weight: bold; color: #555; margin-bottom: 6px; text-transform: uppercase;">Tarifas Individuales</div>
                     {% for pr in card.prices %}
                     <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #333; padding: 2px 0;">
                         <span>{{ pr.texto ?: 'Precio' }}</span>
@@ -170,6 +170,23 @@
                     {% if pr.imagen %}
                     <div style="margin: 4px 0 8px;">
                         <img src="{{ asset('bundles/fratersoftpiaweb/fine-uploader/files/') ~ pr.imagen }}" style="max-width: 120px; max-height: 120px; object-fit: contain; cursor: zoom-in;" alt="{{ pr.texto ?: 'Precio' }}" role="button" tabindex="0" onclick="mostrarImagenPrecio(this.src, this.alt)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); mostrarImagenPrecio(this.src, this.alt); }">
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if card.groupPrices is not empty %}
+                <div style="margin-bottom: 10px;">
+                    <div style="font-size: 13px; font-weight: bold; color: #555; margin-bottom: 6px; text-transform: uppercase;">Tarifas Grupales</div>
+                    {% for pr in card.groupPrices %}
+                    <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #333; padding: 2px 0;">
+                        <span>{{ pr.texto ?: 'Precio grupal' }}</span>
+                        <span style="font-weight: bold; white-space: nowrap;">{{ card.monedaCodigo }} {{ pr.precio|number_format(2) }}</span>
+                    </div>
+                    {% if pr.imagen %}
+                    <div style="margin: 4px 0 8px;">
+                        <img src="{{ asset('bundles/fratersoftpiaweb/fine-uploader/files/') ~ pr.imagen }}" style="max-width: 120px; max-height: 120px; object-fit: contain; cursor: zoom-in;" alt="{{ pr.texto ?: 'Precio grupal' }}" role="button" tabindex="0" onclick="mostrarImagenPrecio(this.src, this.alt)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); mostrarImagenPrecio(this.src, this.alt); }">
                     </div>
                     {% endif %}
                     {% endfor %}
@@ -261,7 +278,7 @@
     <div style="margin-top: 30px;">
         <h2 style="color: #337ab7; border-bottom: 2px solid #337ab7; padding-bottom: 5px;">Inscripcion</h2>
         <div style="margin-top: 20px; text-align: center;">
-            <a href="{{ path('competidor_find', { 'idevento': evento.id }) }}" style="display: inline-block; padding: 12px 28px; background: #337ab7; color: #fff; border-radius: 4px; text-decoration: none; font-size: 16px; font-weight: bold;">
+            <a href="{{ path('competidor_find', { 'idevento': evento.id }) }}" style="display: inline-block; padding: 12px 28px; background: #6c757d; color: #fff; border-radius: 4px; text-decoration: none; font-size: 16px; font-weight: bold;">
                 Continuar Para Inscribirme
             </a>
         </div>
