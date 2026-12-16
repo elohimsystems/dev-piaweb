@@ -501,13 +501,25 @@ class DefaultController extends commonPIAClass
             }
         }
 
+        $cardsPrecios = array();
+        $cardsFormasPago = array();
+        foreach ($cards as $card) {
+            if (!empty($card['prices']) || !empty($card['groupPrices']) || !empty($card['competencias']) || !empty($card['categorias'])) {
+                $cardsPrecios[] = $card;
+            }
+            if (!empty($card['formaspagos'])) {
+                $cardsFormasPago[] = $card;
+            }
+        }
+
         return $this->render('FraterSoftPiaWebBundle:Default:detalle_evento.html.twig', array(
             'evento' => $evento,
             'organizador' => $organizador,
             'competencias' => $competencias,
             'categoriasPorCompetencia' => $categoriasPorCompetencia,
             'reglasPorCategoria' => $reglasPorCategoria,
-            'cards' => $cards,
+            'cardsPrecios' => $cardsPrecios,
+            'cardsFormasPago' => $cardsFormasPago,
             'publicidad' => $publicidad,
         ));
     }
