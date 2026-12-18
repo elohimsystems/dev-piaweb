@@ -1,5 +1,5 @@
 .pia-wrapper {
-    padding: 10px 5px;
+    padding: 0px 5px;
 }
 
 button,
@@ -49,4 +49,370 @@ ul#icons li.ui-state-default .ui-icon {
     background-color: #a93226 !important;
     border-color: #922b21 !important;
     color: #fff !important;
+}
+
+.pia-header {
+    background-color: #0b192c;
+    width: 100vw;
+    max-width: none;
+    margin: 0px calc(50% - 50vw) 28px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.pia-header-container {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1350px;
+    margin: 0 10px;
+    padding: 0 20px;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.pia-logo {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.pia-logo img {
+    height: 44px;
+    width: auto;
+    display: block;
+}
+
+.pia-nav {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+}
+
+.pia-nav-link {
+    position: relative;
+    background: none;
+    border: none;
+    padding: 8px 0;
+    color: #cbd5e1;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.2s ease;
+}
+
+.pia-header .pia-dropdown-trigger {
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-radius: 0;
+    color: #cbd5e1 !important;
+    padding: 8px 0 !important;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    box-shadow: none;
+}
+
+.pia-nav-link:hover,
+.pia-nav-link.active,
+.pia-header .pia-dropdown-trigger:hover,
+.pia-header .pia-dropdown-trigger:focus {
+    color: #fff !important;
+}
+
+.pia-nav-link.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 3px;
+    background-color: #2563eb;
+    border-radius: 2px;
+}
+
+.pia-user-area {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.pia-auth-actions {
+    gap: 16px;
+}
+
+.pia-auth-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 8px;
+    color: #f8fafc;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.pia-auth-login:hover,
+.pia-auth-login:focus {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: #fff;
+    color: #fff;
+}
+
+.pia-auth-register {
+    background-color: #f04435;
+    border-color: #f04435;
+    color: #fff;
+}
+
+.pia-auth-register:hover,
+.pia-auth-register:focus {
+    background-color: #dc3528;
+    border-color: #dc3528;
+    color: #fff;
+}
+
+.pia-header .pia-user-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background-color: rgba(255, 255, 255, 0.03) !important;
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 8px;
+    padding: 6px 14px 6px 8px !important;
+    color: #f8fafc !important;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+    box-shadow: none;
+}
+
+.pia-header .pia-user-pill:hover,
+.pia-header .pia-user-pill:focus {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+.pia-user-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background-color: #e2e8f0;
+    color: #0b192c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.pia-user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pia-user-name {
+    white-space: nowrap;
+}
+
+.pia-chevron {
+    color: #94a3b8;
+    transition: transform 0.2s ease;
+}
+
+.pia-dropdown {
+    position: relative;
+}
+
+.pia-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    min-width: 190px;
+    background-color: #132540;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 6px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+    z-index: 1050;
+}
+
+.pia-dropdown-right .pia-dropdown-menu {
+    left: auto;
+    right: 0;
+}
+
+.pia-dropdown::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 12px;
+}
+
+.pia-dropdown:hover .pia-dropdown-menu,
+.pia-dropdown:focus-within .pia-dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.pia-dropdown:hover .pia-chevron,
+.pia-dropdown:focus-within .pia-chevron {
+    transform: rotate(180deg);
+}
+
+.pia-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    color: #e2e8f0;
+    text-decoration: none;
+    font-size: 14px;
+    border-radius: 6px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pia-dropdown-item:hover,
+.pia-dropdown-item:focus {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #fff;
+}
+
+.pia-dropdown-divider {
+    height: 1px;
+    background-color: rgba(255, 255, 255, 0.1);
+    margin: 5px 6px;
+}
+
+.pia-logout-item {
+    color: #fca5a5;
+}
+
+.pia-logout-item:hover,
+.pia-logout-item:focus {
+    background-color: rgba(239, 68, 68, 0.15);
+    color: #fecaca;
+}
+
+.pia-nav-link:focus,
+.pia-dropdown-item:focus,
+.pia-header .pia-user-pill:focus {
+    outline: 2px solid #60a5fa;
+    outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+    .pia-header {
+        margin-top: 18px;
+    }
+
+    .pia-header-container {
+        height: auto;
+        min-height: 130px;
+        padding: 14px 28px;
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
+    .pia-logo img {
+        height: 72px;
+    }
+
+    .pia-nav {
+        order: 3;
+        flex: 0 0 100%;
+        justify-content: center;
+        gap: 24px;
+    }
+
+    .pia-user-name {
+        max-width: 110px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+@media (max-width: 600px) {
+    .pia-header {
+        margin-top: 12px;
+    }
+
+    .pia-header-container {
+        height: auto;
+        min-height: 0;
+        padding: 12px;
+        row-gap: 12px;
+    }
+
+    .pia-logo img {
+        height: 42px;
+    }
+
+    .pia-nav {
+        gap: 18px;
+        overflow-x: auto;
+        padding: 0 0 4px;
+    }
+
+    .pia-auth-actions {
+        gap: 6px;
+    }
+
+    .pia-auth-link {
+        gap: 5px;
+        padding: 6px 7px;
+        font-size: 11px;
+    }
+
+    .pia-auth-link svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    .pia-header .pia-user-pill {
+        gap: 6px;
+        padding: 6px 8px !important;
+    }
+
+    .pia-dropdown-menu {
+        top: calc(100% + 6px);
+    }
+}
+
+@media (max-width: 380px) {
+    .pia-logo img {
+        height: 38px;
+    }
+
+    .pia-auth-link {
+        padding: 6px;
+        font-size: 10px;
+    }
 }

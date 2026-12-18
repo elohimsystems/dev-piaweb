@@ -1,53 +1,78 @@
-<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 40px; padding: 15px 25px; background: #2c3e50; border-radius: 6px; font: 0.925rem 'Trebuchet MS', sans-serif;">
-    <div>
-        <a href="{{ path('frater_soft_pia_web_landing') }}"><img src="{{ asset('bundles/fratersoftpiaweb/images/sistemapia-web-transparente-fondo-oscuro.png') }}" alt="Sistema PIA Web" style="max-height: 100px;"></a>
-    </div>
-    <div>
-        {% if app.user %}
-            <a href="{{ path('frater_soft_pia_web_eventos') }}" style="text-decoration: none; color: #fff; font-weight: bold; margin-right: 20px;">Eventos</a>
-            <a href="{{ path('frater_soft_pia_web_nosotros') }}" style="text-decoration: none; color: #fff; font-weight: bold; margin-right: 20px;">Nosotros</a>
-            {% if is_granted('ROLE_SUPER_ADMIN') %}
-            <div style="display: inline-block; position: relative; margin-right: 20px;">
-                <span style="cursor: pointer; color: #fff; font-weight: bold;">Maestros &#9662;</span>
-                <div class="submenu" style="display: none; position: absolute; top: 100%; left: 0; background: #fff; border: 1px solid #ddd; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); min-width: 170px; z-index: 100;">
-                    <a href="{{ path('maestro_organizador') }}" style="display: block; padding: 8px 16px; text-decoration: none; color: #333;">Organizadores</a>
-                    <a href="{{ path('maestro_formapago') }}" style="display: block; padding: 8px 16px; text-decoration: none; color: #333;">Formas de Pago</a>
-                    <a href="{{ path('maestro_moneda') }}" style="display: block; padding: 8px 16px; text-decoration: none; color: #333;">Monedas</a>
-                    <a href="{{ path('maestro_user') }}" style="display: block; padding: 8px 16px; text-decoration: none; color: #333;">Usuarios</a>
+<header class="pia-header">
+    <div class="pia-header-container">
+        <a href="{{ path('frater_soft_pia_web_landing') }}" class="pia-logo" aria-label="PIA WEB">
+            <img src="{{ asset('bundles/fratersoftpiaweb/images/pia-web-antorcha.png') }}" alt="PIA WEB">
+        </a>
+
+        <nav class="pia-nav" aria-label="Navegación principal">
+            {% if app.user %}
+                <a href="{{ path('frater_soft_pia_web_eventos') }}" class="pia-nav-link{% if app.request.attributes.get('_route') == 'frater_soft_pia_web_eventos' %} active{% endif %}">Eventos</a>
+                <a href="{{ path('frater_soft_pia_web_nosotros') }}" class="pia-nav-link{% if app.request.attributes.get('_route') == 'frater_soft_pia_web_nosotros' %} active{% endif %}">Nosotros</a>
+                {% if is_granted('ROLE_SUPER_ADMIN') %}
+                <div class="pia-dropdown">
+                    <button type="button" class="pia-nav-link pia-dropdown-trigger" aria-haspopup="true">
+                        <span>Maestros</span>
+                        <svg class="pia-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <div class="pia-dropdown-menu">
+                        <a href="{{ path('maestro_organizador') }}" class="pia-dropdown-item">Organizadores</a>
+                        <a href="{{ path('maestro_formapago') }}" class="pia-dropdown-item">Formas de Pago</a>
+                        <a href="{{ path('maestro_moneda') }}" class="pia-dropdown-item">Monedas</a>
+                        <a href="{{ path('maestro_user') }}" class="pia-dropdown-item">Usuarios</a>
+                    </div>
                 </div>
-            </div>
-            {% endif %}
-            <div style="display: inline-block; position: relative; margin-right: 20px;">
-                {% if app.user.getIdorganizador() and app.user.getIdorganizador().getLogo() %}
-                    <img src="{{ asset('bundles/fratersoftpiaweb/fine-uploader/files/') ~ app.user.getIdorganizador().getLogo() }}" style="max-height: 32px; vertical-align: middle; border-radius: 4px; margin-right: 6px;">
                 {% endif %}
-                <span style="cursor: pointer; color: #fff; font-weight: bold;">{{ app.user.getUsername() }} &#9662;</span>
-                <div class="submenu" style="display: none; position: absolute; top: 100%; right: 0; background: #fff; border: 1px solid #ddd; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); min-width: 160px; z-index: 100;">
+            {% else %}
+                <a href="{{ path('frater_soft_pia_web_landing') }}" class="pia-nav-link{% if app.request.attributes.get('_route') == 'frater_soft_pia_web_landing' or app.request.attributes.get('_route') == 'frater_soft_pia_web_evento_detalle' %} active{% endif %}">Eventos</a>
+                <a href="{{ path('frater_soft_pia_web_nosotros') }}" class="pia-nav-link{% if app.request.attributes.get('_route') == 'frater_soft_pia_web_nosotros' %} active{% endif %}">Nosotros</a>
+                <a href="{{ path('frater_soft_pia_web_contacto') }}" class="pia-nav-link{% if app.request.attributes.get('_route') == 'frater_soft_pia_web_contacto' %} active{% endif %}">Contáctenos</a>
+            {% endif %}
+        </nav>
+
+        <div class="pia-user-area">
+            {% if app.user %}
+            <div class="pia-dropdown pia-dropdown-right">
+                <button type="button" class="pia-user-pill" aria-haspopup="true">
+                    <span class="pia-user-avatar">
+                        {% if app.user.getIdorganizador() and app.user.getIdorganizador().getLogo() %}
+                        <img src="{{ asset('bundles/fratersoftpiaweb/fine-uploader/files/') ~ app.user.getIdorganizador().getLogo() }}" alt="">
+                        {% else %}
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"></path>
+                        </svg>
+                        {% endif %}
+                    </span>
+                    <span class="pia-user-name">{{ app.user.getUsername() }}</span>
+                    <svg class="pia-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </button>
+                <div class="pia-dropdown-menu">
                     {% if app.user.getIdorganizador() %}
-                    <a href="{{ path('frater_soft_pia_web_perfil') }}" style="display: block; padding: 8px 16px; text-decoration: none; color: #333;">Editar Perfil</a>
+                    <a href="{{ path('frater_soft_pia_web_perfil') }}" class="pia-dropdown-item">Editar Perfil</a>
+                    <div class="pia-dropdown-divider"></div>
                     {% endif %}
-                    <a href="{{ path('fos_user_security_logout') }}" style="display: block; padding: 8px 16px; text-decoration: none; color: #333;">Cerrar Sesion</a>
+                    <a href="{{ path('fos_user_security_logout') }}" class="pia-dropdown-item pia-logout-item">Cerrar Sesion</a>
                 </div>
             </div>
-        {% else %}
-            <div style="display: inline-block; position: relative; margin-right: 20px;">
-                <span style="cursor: pointer; color: #fff; font-weight: bold;">Usuario &#9662;</span>
-                <div class="submenu" style="display: none; position: absolute; top: 100%; left: 0; background: #fff; border: 1px solid #ddd; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); min-width: 140px; z-index: 100;">
-                    <a href="{{ path('fos_user_security_login') }}" style="display: block; padding: 8px 16px; text-decoration: none; color: #333;">Login</a>
-                    <a href="{{ path('fos_user_registration_register') }}" style="display: block; padding: 8px 16px; text-decoration: none; color: #333;">Crear</a>
-                </div>
-            </div>
-            <a href="{{ path('frater_soft_pia_web_nosotros') }}" style="text-decoration: none; color: #fff; font-weight: bold; margin-right: 20px;">Nosotros</a>
-            <a href="{{ path('frater_soft_pia_web_contacto') }}" style="text-decoration: none; color: #fff; font-weight: bold;">Contactenos</a>
-        {% endif %}
+            {% else %}
+                <a href="{{ path('fos_user_security_login') }}" class="pia-auth-link pia-auth-login">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span>Iniciar sesión</span>
+                </a>
+                <a href="{{ path('fos_user_registration_register') }}" class="pia-auth-link pia-auth-register">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>Crear cuenta</span>
+                </a>
+            {% endif %}
+        </div>
     </div>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            var items = document.querySelectorAll('.submenu');
-            items.forEach(function(item) {
-                item.parentElement.addEventListener('mouseenter', function() { item.style.display = 'block'; });
-                item.parentElement.addEventListener('mouseleave', function() { item.style.display = 'none'; });
-            });
-        });
-    </script>
-</div>
+</header>
